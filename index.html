@@ -1,582 +1,242 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b1220">
-<meta name="application-name" content="Basslab ni Orhem">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Basslab ni Orhem">
-<title>Basslab ni Orhem</title>
-<link id="pwa-manifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Basslab%20ni%20Orhem%22%2C%22short_name%22%3A%22Basslab%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b1220%22%2C%22theme_color%22%3A%22%23f59e0b%22%7D">
-<style>
-  :root {
-    --bg: #090f1d; --surface: #111b2e; --surface2: #192640; --border: #283959;
-    --text: #f1f5f9; --muted: #94a3b8;
-    --brand-400: #fbbf24; --brand-500: #f59e0b; --brand-600: #d97706; --brand-700: #b45309;
-    --ok: #10b981; --warn: #f59e0b; --danger: #ef4444; --info: #38bdf8;
-    --radius: 12px;
-  }
-  [data-theme="indigo"] {
-    --bg: #0d0e22; --surface: #161836; --surface2: #22254d; --border: #35396d;
-    --brand-400: #818cf8; --brand-500: #6366f1; --brand-600: #4f46e5; --brand-700: #4338ca;
-  }
-  [data-theme="emerald"] {
-    --bg: #061612; --surface: #0d241e; --surface2: #15362d; --border: #225043;
-    --brand-400: #34d399; --brand-500: #10b981; --brand-600: #059669; --brand-700: #047857;
-  }
-  [data-theme="rose"] {
-    --bg: #180910; --surface: #261019; --surface2: #381926; --border: #57283b;
-    --brand-400: #fb7185; --brand-500: #f43f5e; --brand-600: #e11d48; --brand-700: #be123c;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; height: 100%; overflow-x: hidden; }
-  body {
-    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
-    background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 14px; line-height: 1.4;
-    -webkit-font-smoothing: antialiased;
-  }
-  .app-shell {
-    display: flex; flex-direction: column; height: 100%; width: 100%;
-    max-width: 480px; margin: 0 auto; background: var(--bg);
-    box-shadow: 0 24px 70px rgba(0,0,0,.6); position: relative; overflow: hidden;
-  }
-  body.stage-mode .app-shell { max-width: 1280px; }
-  @media (min-width: 1024px) { .app-shell { max-width: 1280px; } }
-
-  header {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
-  }
-  .brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .hub-link {
-    font-size: 11px; color: var(--muted); text-decoration: none; font-weight: 600;
-    padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2);
-    white-space: nowrap; flex-shrink: 0;
-  }
-  .hub-link:hover { color: var(--text); border-color: var(--brand-400); }
-  .brand-badge {
-    width: 28px; height: 28px; border-radius: 8px; background: var(--brand-600);
-    color: #fff; display: grid; place-items: center; flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(0,0,0,.35);
-  }
-  .brand-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
-  .hdr-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
-
-  .quick-bar {
-    display: flex; align-items: center; gap: 7px; padding: 5px 10px; font-size: 11px;
-    background: var(--surface2); border-bottom: 1px solid var(--border); flex-shrink: 0;
-    overflow-x: auto; white-space: nowrap;
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; flex-shrink: 0; }
-  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-  .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-  .mini-meter { width: 44px; height: 6px; background: #0006; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
-  .mini-meter > div, .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ok), var(--warn), var(--danger)); transition: width .06s linear; }
-
-  main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px; }
-  main::-webkit-scrollbar { width: 5px; height: 5px; }
-  main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
-  .tab-panel { display: none; flex-direction: column; gap: 10px; }
-  .tab-panel.active { display: flex; }
-
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px; }
-  .card-title { font-weight: 700; font-size: 13px; color: var(--brand-400); margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  @media (min-width: 900px) {
-    .stage-split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; align-items: start; }
-  }
-
-  button, select, input[type="text"], input[type="number"], textarea {
-    font: inherit; color: var(--text); background: var(--surface2);
-    border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px;
-  }
-  button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; transition: background .12s, border-color .12s, transform .08s; }
-  button:hover { border-color: var(--brand-400); }
-  button:active { transform: scale(.97); }
-  button.primary { background: var(--brand-600); border-color: var(--brand-500); color: #fff; }
-  button.primary:hover { background: var(--brand-500); }
-  button.danger { background: #7f1d1d; border-color: var(--danger); color: #fee2e2; }
-  button.danger:hover { background: #991b1b; }
-  button.ok-btn { background: #065f46; border-color: var(--ok); color: #ecfdf5; }
-  button.active, button.pill.active { background: var(--brand-600); border-color: var(--brand-400); color: #fff; }
-  button.sm { padding: 4px 7px; font-size: 11px; }
-  button.icon-btn { padding: 5px; min-width: 28px; }
-  button.muted-active { background: var(--danger); border-color: #fca5a5; color: #fff; }
-  .pill { border-radius: 999px; padding: 4px 10px; font-size: 11px; }
-  input[type="range"] { accent-color: var(--brand-500); width: 100%; cursor: pointer; }
-  label.fld { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); min-width: 0; }
-  label.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text); cursor: pointer; }
-  .muted { color: var(--muted); font-size: 11px; }
-  .badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); white-space: nowrap; }
-  .badge.ok { border-color: var(--ok); color: var(--ok); }
-  .badge.warn { border-color: var(--warn); color: var(--warn); }
-  .badge.err { border-color: var(--danger); color: var(--danger); }
-  .badge.info { border-color: var(--info); color: var(--info); }
-  .callout { background: #78350f33; border: 1px solid var(--warn); color: #fde68a; border-radius: 8px; padding: 7px 9px; font-size: 11px; }
-  .hidden { display: none !important; }
-
-  /* Fretboard */
-  .fb-wrap { overflow-x: auto; padding-bottom: 4px; }
-  .fb-board {
-    min-width: 680px; background: linear-gradient(180deg, #2b1e14, #1f150e); border: 2px solid #5c402c;
-    border-radius: 8px; padding: 8px 6px; position: relative; box-shadow: inset 0 2px 12px #0009;
-  }
-  .fb-board.mini { min-width: 340px; padding: 5px; }
-  .fb-row { display: grid; grid-template-columns: 44px repeat(15, 1fr); align-items: center; height: 30px; position: relative; }
-  .fb-board.mini .fb-row { grid-template-columns: 32px repeat(12, 1fr); height: 22px; }
-  .fb-row::before { content: ""; position: absolute; left: 44px; right: 0; top: 50%; height: var(--gauge, 2px); background: linear-gradient(180deg,#e2e8f0,#94a3b8); opacity: .8; transform: translateY(-50%); pointer-events: none; }
-  .fb-board.mini .fb-row::before { left: 32px; }
-  .fb-nut-lbl { font-size: 10px; font-weight: 800; color: #fde68a; text-align: center; padding-right: 4px; font-family: ui-monospace, monospace; }
-  .fb-fret { height: 100%; border-right: 2px solid #94a3b8aa; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; cursor: pointer; }
-  .fb-fret.open { border-right: 4px solid #f1f5f9; background: #0005; }
-  .fb-fret:hover { background: rgba(255,255,255,.07); }
-  .fb-inlay { position: absolute; bottom: 2px; width: 6px; height: 6px; border-radius: 50%; background: #e2e8f044; pointer-events: none; }
-  .fb-num-row { display: grid; grid-template-columns: 44px repeat(15, 1fr); text-align: center; font-size: 10px; color: var(--muted); margin-top: 3px; font-family: ui-monospace, monospace; }
-  .fb-board.mini .fb-num-row { grid-template-columns: 32px repeat(12, 1fr); font-size: 9px; }
-  .note-dot {
-    width: 22px; height: 22px; border-radius: 50%; font-size: 9px; font-weight: 800;
-    display: grid; place-items: center; background: var(--info); color: #082f49;
-    box-shadow: 0 2px 5px #0008; transition: transform .08s, box-shadow .08s;
-  }
-  .fb-board.mini .note-dot { width: 17px; height: 17px; font-size: 8px; }
-  .note-dot.root { background: var(--brand-500); color: #1e1b4b; }
-  .note-dot.chord { background: var(--ok); color: #022c22; }
-  .note-dot.live { outline: 3px solid #fff; transform: scale(1.16); background: var(--danger); color: #fff; }
-  .note-dot.cursor { outline: 3px solid #fef08a; box-shadow: 0 0 14px #facc15; transform: scale(1.25); }
-  .note-dot.dim { opacity: .2; }
-  .pluck-strip { font-size: 11px; color: var(--brand-400); font-weight: 700; min-height: 18px; }
-
-  /* Tuner */
-  .tuner-box { text-align: center; padding: 12px 8px; }
-  .tuner-note { font-size: 54px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
-  .tuner-hz { font-size: 13px; color: var(--muted); margin-top: 3px; font-family: ui-monospace, monospace; }
-  .tuner-hint { font-size: 12px; font-weight: 700; margin-top: 6px; min-height: 18px; }
-  .tuner-svg { width: 100%; max-width: 290px; height: 116px; margin: 6px auto 0; display: block; }
-  .in-tune { color: var(--ok); }
-  .peg-btn { flex: 1; min-width: 52px; flex-direction: column; padding: 7px 4px; }
-  canvas.scope { width: 100%; height: 68px; background: #050a14; border: 1px solid var(--border); border-radius: 8px; display: block; }
-
-  /* Ear Training */
-  .goal-ring-wrap { display: flex; align-items: center; gap: 8px; }
-  .lock-bar { height: 8px; background: #0006; border-radius: 99px; overflow: hidden; margin-top: 4px; }
-  .lock-bar > div { height: 100%; width: 0%; background: var(--ok); transition: width .06s linear; }
-  .stat-bar { height: 6px; background: #0006; border-radius: 99px; overflow: hidden; }
-  .stat-bar > div { height: 100%; background: var(--brand-500); transition: width .2s ease; }
-  .pocket-strip { position: relative; height: 34px; background: #050a14; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; overflow: hidden; }
-  .pocket-zone { position: absolute; left: 35%; width: 30%; top: 0; bottom: 0; background: rgba(16,185,129,.18); border-left: 1px dashed var(--ok); border-right: 1px dashed var(--ok); }
-  .pocket-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--ok); transform: translateX(-50%); }
-  .pocket-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--brand-400); border: 1px solid #fff; }
-
-  /* Patterns */
-  .step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-  .step-cell {
-    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
-    padding: 5px 2px; text-align: center; font-size: 10px; min-height: 44px;
-    display: flex; flex-direction: column; justify-content: center; gap: 1px;
-  }
-  .step-cell.playing { border-color: var(--brand-400); background: var(--brand-700); color: #fff; }
-  .step-cell.hit-ok { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
-  .step-cell.hit-warn { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
-  .art-tag { font-size: 9px; font-weight: 900; color: var(--brand-400); }
-  .tab-strip { overflow-x: auto; background: #070d18; border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-  .tab-line { display: flex; align-items: center; white-space: pre; height: 18px; }
-  .tab-lbl { width: 22px; color: var(--brand-400); font-weight: 700; flex-shrink: 0; }
-  .tab-cell { width: 26px; text-align: center; flex-shrink: 0; color: #cbd5e1; position: relative; }
-  .tab-cell.on { background: rgba(245,158,11,.25); color: #fff; font-weight: 800; border-radius: 3px; }
-
-  /* TANK-B Hardware Strip & Rotary SVG Knobs */
-  .tb-chassis { background: linear-gradient(180deg, #1a2130, #0f141f); border: 2px solid #39455e; border-radius: 14px; padding: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
-  .tb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  .tb-led {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; font-weight: 900;
-    color: #ff4d4d; background: #140505; border: 2px solid #451a1a; padding: 2px 10px;
-    border-radius: 6px; letter-spacing: 2px; min-width: 60px; text-align: center; text-shadow: 0 0 8px #ff2a2a;
-  }
-  .tb-knobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 7px; }
-  .tb-knob {
-    background: #0d1320; border: 1px solid #28344a; border-radius: 10px; padding: 6px 4px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px; user-select: none; touch-action: none;
-  }
-  .tb-knob-lbl { font-size: 9px; font-weight: 800; color: #cbd5e1; letter-spacing: .3px; text-align: center; }
-  .tb-knob-svg { width: 52px; height: 52px; cursor: ns-resize; touch-action: none; display: block; }
-  .tb-knob-val { font-size: 9px; color: var(--brand-400); font-family: ui-monospace, monospace; text-align: center; white-space: nowrap; }
-  .tb-knob input[type="range"] { height: 12px; margin-top: 1px; }
-  .tb-switches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
-  .tb-fs { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #182030; border: 1px solid #3f4c66; border-radius: 10px; padding: 8px 4px; font-size: 10px; }
-  .tb-fs-ring { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--fs-color, #22c55e); background: radial-gradient(circle at 35% 35%, #d1d5db, #4b5563); box-shadow: 0 0 10px var(--fs-color, #22c55e); }
-  .tb-fs.dim .tb-fs-ring { opacity: .26; box-shadow: none; }
-  .tb-slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-height: 210px; overflow-y: auto; }
-  .tb-slot { padding: 5px 3px; font-size: 10px; flex-direction: column; gap: 1px; text-align: center; }
-  .tb-slot small { color: var(--muted); font-size: 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
+<!-- ... existing code ... -->
   /* Bottom Dock */
   .bottom-dock { flex-shrink: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 20; }
-  nav.tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 5px 4px 2px; gap: 2px; }
-  .nav-btn { background: transparent; border: none; color: var(--muted); flex-direction: column; padding: 4px 2px; font-size: 10px; gap: 2px; border-radius: 8px; }
+  nav.tabs { display: grid; grid-template-columns: repeat(6, 1fr); padding: 5px 2px 2px; gap: 1px; }
+  .nav-btn { background: transparent; border: none; color: var(--muted); flex-direction: column; padding: 4px 1px; font-size: 9px; gap: 2px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nav-btn.active { color: var(--brand-400); background: var(--surface2); }
   .footer-copy { text-align: center; font-size: 10px; color: var(--muted); padding: 2px 6px 6px; }
 
-  /* Modals */
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.74); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
-  @media (min-width: 640px) { .modal-bg { align-items: center; padding: 14px; } }
-  .modal { width: 100%; max-width: 580px; max-height: 91dvh; background: var(--surface); border: 1px solid var(--border); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; overflow: hidden; }
-  @media (min-width: 640px) { .modal { border-radius: 14px; } }
-  .modal-hd { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--border); font-weight: 800; }
-  .modal-bd { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
-  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #475569; display: inline-block; flex-shrink: 0; }
-  .rec-dot.live { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: pulse 1s infinite; }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
-  .meter-bar { height: 9px; background: #0006; border-radius: 6px; overflow: hidden; }
-  .clip-led { width: 10px; height: 10px; border-radius: 50%; background: #334155; display: inline-block; flex-shrink: 0; }
-  .clip-led.on { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
-  .toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); background: var(--surface2); border: 1px solid var(--brand-400); color: var(--text); padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; z-index: 80; box-shadow: 0 8px 24px #0008; pointer-events: none; max-width: 92vw; text-align: center; }
-  pre.recipe { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #0005; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 0; }
-  @media print {
-    header, .quick-bar, .bottom-dock, main, .modal-hd button, .modal-bd .row { display: none !important; }
-    body, .app-shell, .modal-bg, .modal { position: static; background: #fff !important; color: #000 !important; max-height: none; overflow: visible; box-shadow: none; border: none; }
-    pre.recipe { color: #000; background: #fff; border: 1px solid #999; }
+  /* Key Shift (Tab 6) */
+  .ks-shift-badge {
+    font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(245,158,11,.22), rgba(16,185,129,.22));
+    border: 1px solid var(--brand-400); color: var(--text); text-align: center;
   }
-</style>
-</head>
-<body data-theme="stage">
-<div class="app-shell">
-  <header>
-    <div class="brand">
-      <a href="../index.html" class="hub-link" title="Back to Hub">&larr; Hub</a>
-      <div class="brand-badge" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <path d="M5 10c0-3.3 2.7-6 6-6 3.5 0 6 2.5 6 6.2 0 4.8-3.8 8.3-9 10.3"/>
-          <circle cx="19.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/>
-          <circle cx="19.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/>
-        </svg>
-      </div>
-      <div class="brand-title">Basslab ni Orhem</div>
-    </div>
-    <div class="hdr-actions">
-      <button id="btn-rig" class="sm" title="iRig & Amp Thru">iRig <span id="hdr-rig-badge" class="badge">Off</span></button>
-      <button id="btn-jam" class="sm" title="Jam & Recorder">Jam</button>
-      <button id="btn-stage" class="sm" title="Toggle Stage View">Stage</button>
-      <button id="btn-settings" class="sm icon-btn" title="Settings & Diagnostics" aria-label="Settings">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-      <button id="btn-panic" class="sm danger" title="Panic Mute (M)">Mute</button>
-    </div>
-  </header>
+  .ks-fb-stage { position: relative; min-width: 680px; }
+  .ks-svg-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 4; overflow: visible;
+  }
+  .ks-arrow-path {
+    fill: none; stroke-width: 3; stroke-linecap: round;
+    stroke-dasharray: 6 4; animation: ksDash 1.2s linear infinite;
+  }
+  @keyframes ksDash { to { stroke-dashoffset: -20; } }
+  .note-dot.ks-old-home { background: var(--brand-500); color: #1e1b4b; box-shadow: 0 0 10px rgba(245,158,11,.7); }
+  .note-dot.ks-old { background: #38bdf8; color: #082f49; }
+  .note-dot.ks-bridge {
+    background: #22d3ee; color: #083344; border: 2px solid #fef08a;
+    box-shadow: 0 0 12px rgba(34,211,238,.85); transform: scale(1.12);
+  }
+  .note-dot.ks-new-home {
+    background: var(--ok); color: #022c22; border-radius: 6px; transform: rotate(45deg) scale(0.95);
+    box-shadow: 0 0 12px rgba(16,185,129,.85);
+  }
+  .note-dot.ks-new-home > span { display: inline-block; transform: rotate(-45deg); }
+  .note-dot.ks-new { background: #34d399; color: #022c22; }
+  .note-dot.ks-shared {
+    background: #a855f7; color: #faf5ff; box-shadow: 0 0 0 2px #090f1d, 0 0 0 4px #c084fc;
+  }
+  .ks-cheat {
+    background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.45);
+    border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #d1fae5;
+  }
+  .ks-chip {
+    display: inline-flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 5px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; min-width: 38px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+  }
+  .ks-chip.old-root { background: var(--brand-600); border-color: var(--brand-400); color: #fff; }
+  .ks-chip.new-root { background: #059669; border-color: #34d399; color: #fff; }
+  .ks-chip.is-new { border-color: var(--info); box-shadow: inset 0 0 0 1px var(--info); }
+  .ks-chip.is-shared { border-color: #c084fc; }
+  .ks-chip small { font-size: 8px; font-weight: 700; color: #fef08a; line-height: 1; }
+  .ks-roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  @media (max-width: 520px) { .ks-roadmap { grid-template-columns: repeat(2, 1fr); } }
+  .ks-road-tile {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px; text-align: center; cursor: pointer; transition: .12s;
+    display: flex; flex-direction: column; gap: 2px; align-items: center;
+  }
+  .ks-road-tile.active { outline: 2px solid #fef08a; background: var(--brand-700); color: #fff; }
+  .ks-road-tile.bridge { border-color: #22d3ee; background: rgba(34,211,238,.12); }
+  .ks-road-tile.new-home { border-color: var(--ok); background: rgba(16,185,129,.14); }
+  .ks-beat-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .ks-beat {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 2px; text-align: center; font-size: 10px; min-height: 46px;
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  }
+  .ks-beat.bridge { border-color: #facc15; background: rgba(250,204,21,.15); }
+  .ks-beat.newkey { border-color: var(--ok); background: rgba(16,185,129,.14); }
+  .ks-beat.playing { outline: 2px solid #fff; background: var(--brand-600); color: #fff; }
+  .tab-cell.ks-land { background: rgba(16,185,129,.35); border: 1px solid var(--ok); color: #ecfdf5; font-weight: 900; border-radius: 3px; }
+  .ks-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--muted); align-items: center; }
+  .ks-leg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 3px; }
 
-  <div class="quick-bar">
-    <span id="rig-status-dot" class="dot"></span>
-    <span id="rig-status-text">iRig Off</span>
-    <div class="mini-meter"><div id="mini-meter-fill"></div></div>
-    <select id="quick-tuning" class="sm" aria-label="Bass Tuning" style="padding:2px 4px;font-size:11px;">
-      <option value="std4">4-Str E-A-D-G</option>
-      <option value="dropd">Drop D</option>
-      <option value="eb4">Eb Standard</option>
-      <option value="bead4">4-Str BEAD</option>
-      <option value="std5">5-Str B-E-A-D-G</option>
-    </select>
-    <button id="quick-enh" class="sm" style="padding:2px 6px;">♯</button>
-    <span id="live-note-pill" class="badge info hidden">--</span>
-    <span id="jam-mini-chord" class="badge ok hidden">Jam</span>
-    <button id="btn-drone-stop" class="sm danger hidden" style="padding:2px 6px;">Stop Drone</button>
-  </div>
-
-  <main id="main-scroll">
-    <!-- TAB 1: SCALES & FRETBOARD -->
-    <section id="tab-scales" class="tab-panel active">
-      <div class="card">
-        <div class="card-title">
-          <span>Scales &amp; Fretboard Explorer</span>
-          <div class="row">
-            <button id="btn-scale-rel" class="sm" title="Jump to Relative Major/Minor">Rel Maj/Min</button>
-            <button id="btn-scale-lh" class="sm" title="Left-Handed Mirror">LH: Off</button>
-          </div>
-        </div>
-        <div class="row">
-          <select id="scale-root" aria-label="Root Note"></select>
-          <select id="scale-type" aria-label="Scale Type" style="flex:1;min-width:130px;"></select>
-          <select id="scale-overlay" aria-label="Overlay Mode">
-            <option value="scale">Scale</option>
-            <option value="triad">Triad 1-3-5</option>
-            <option value="7th">7th Arp 1-3-5-7</option>
-          </select>
-          <select id="scale-display" aria-label="Display Mode">
-            <option value="notes">Notes</option>
-            <option value="intervals">Intervals</option>
-            <option value="fingers">Fingers</option>
-            <option value="noteoct">Note+Oct</option>
-          </select>
-          <select id="scale-scope" aria-label="Fret Scope">
-            <option value="full">Full 0–15</option>
-            <option value="box">1-Pos Box</option>
-          </select>
-        </div>
-        <div class="row" style="margin-top:7px;">
-          <select id="scale-dir" aria-label="Playback Direction">
-            <option value="up">Up</option>
-            <option value="down">Down</option>
-            <option value="updown">Up &amp; Down</option>
-            <option value="rand">Random</option>
-          </select>
-          <select id="scale-spd" aria-label="Playback Speed">
-            <option value="520">Slow</option>
-            <option value="340" selected>Normal</option>
-            <option value="200">Fast</option>
-          </select>
-          <button id="btn-scale-play" class="primary sm">Play Scale</button>
-          <button id="btn-scale-drone" class="sm">Scale Drone</button>
-        </div>
-      </div>
-      <div class="card">
-        <div class="fb-wrap" id="scales-fretboard"></div>
-        <div class="row" style="margin-top:6px;justify-content:space-between;">
-          <div id="scale-pluck-info" class="pluck-strip">Tap any fret to pluck &amp; inspect pitch / Hz / interval</div>
-          <div class="muted">Amber=Root · Cyan=Scale · Green=Chord/Arp · Red=iRig</div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>Theory &amp; Practical Bass Tip</span><span id="scale-chord-badge" class="badge info"></span></div>
-        <div id="scale-formula" class="muted"></div>
-        <div id="scale-notes-text" style="font-weight:700;font-size:13px;margin:3px 0;"></div>
-        <div id="scale-tip-text" class="muted"></div>
+  /* Modals */
+<!-- ... existing code ... -->
+        <div id="tb-slot-grid" class="tb-slot-grid"></div>
       </div>
     </section>
 
-    <!-- TAB 2: EAR TRAINING -->
-    <section id="tab-ear" class="tab-panel">
+    <!-- TAB 6: KEY SHIFT (TRANSPOSE & MODULATION LAB) -->
+    <section id="tab-keyshift" class="tab-panel">
+      <!-- 1. Plain-English From -> To Control Card -->
       <div class="card">
         <div class="card-title">
-          <div class="goal-ring-wrap">
-            <svg width="34" height="34" viewBox="0 0 36 36" aria-label="Daily Goal">
-              <circle cx="18" cy="18" r="15" fill="none" stroke="var(--surface2)" stroke-width="4"/>
-              <circle id="ear-goal-ring" cx="18" cy="18" r="15" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25" transform="rotate(-90 18 18)"/>
-              <text id="ear-goal-txt" x="18" y="21" text-anchor="middle" fill="var(--text)" font-size="9" font-weight="800">0/20</text>
-            </svg>
-            <div>
-              <div>Ear Training Studio</div>
-              <div class="muted" id="ear-streak-txt">Streak: 0 day(s)</div>
+          <span>Key Shift &amp; Transpose Lab</span>
+          <div class="row">
+            <button id="btn-ks-fav-save" class="sm">+ Save Key Change</button>
+            <button id="btn-ks-quiz-toggle" class="sm">Slide &amp; Play Quiz</button>
+          </div>
+        </div>
+        <div class="grid2" style="align-items:end;">
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:7px;">
+            <div class="muted" style="font-weight:700;margin-bottom:4px;">FROM KEY (Old Home)</div>
+            <div class="row">
+              <select id="ks-from-root" aria-label="From Key Root" style="flex:1;"></select>
+              <button id="ks-from-maj" class="pill sm active">Maj</button>
+              <button id="ks-from-min" class="pill sm">Min</button>
             </div>
           </div>
-          <span id="ear-score" class="badge ok">0 / 0</span>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:7px;">
+            <div class="muted" style="font-weight:700;margin-bottom:4px;">TO KEY (New Home)</div>
+            <div class="row">
+              <select id="ks-to-root" aria-label="To Key Root" style="flex:1;"></select>
+              <button id="ks-to-maj" class="pill sm active">Maj</button>
+              <button id="ks-to-min" class="pill sm">Min</button>
+            </div>
+          </div>
         </div>
-        <div class="row" id="ear-drill-pills"></div>
-        <div class="row" style="margin-top:7px;justify-content:space-between;">
+
+        <div class="row" style="margin-top:8px;justify-content:space-between;">
+          <div id="ks-shift-badge" class="ks-shift-badge">Slide +2 frets ↑ (Whole Step)</div>
           <div class="row">
-            <select id="ear-diff" aria-label="Difficulty" class="sm">
-              <option value="beg">Beginner</option>
-              <option value="int" selected>Intermediate</option>
-              <option value="pro">Pro</option>
+            <button id="ks-nudge-m1" class="sm">-1</button>
+            <button id="ks-nudge-p1" class="sm">+1</button>
+            <button id="ks-nudge-p2" class="sm">+2</button>
+            <button id="ks-swap" class="sm">Swap ⇄</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:8px;" id="ks-presets">
+          <button class="pill sm" data-ksp="pop">Pop Ballad Lift (+1)</button>
+          <button class="pill sm" data-ksp="chorus">Big Chorus Boost (+2)</button>
+          <button class="pill sm" data-ksp="rel">Relative Flip (Same Notes!)</button>
+          <button class="pill sm" data-ksp="parallel">Bright ↔ Sad Flip</button>
+          <button class="pill sm" data-ksp="fourth">Smooth 4th Jump (+5)</button>
+        </div>
+
+        <div class="row" style="margin-top:8px;justify-content:space-between;">
+          <div class="row" id="ks-bridge-pills">
+            <button class="sm active" data-bridge="slide">Slide Shape</button>
+            <button class="sm" data-bridge="half">Half-Step Walk</button>
+            <button class="sm" data-bridge="fifth">5→1 Magnet</button>
+            <button class="sm" data-bridge="scale">Scale Bridge</button>
+            <button class="sm" data-bridge="pivot">Shared Pivot</button>
+          </div>
+          <div class="row">
+            <button id="ks-sub-scales" class="primary sm">Scales (Maj/Min)</button>
+            <button id="ks-sub-patterns" class="sm">Patterns (Maj/Min)</button>
+          </div>
+        </div>
+        <div id="ks-fav-list" class="row" style="margin-top:7px;"></div>
+      </div>
+
+      <!-- 2. Interactive Morph Slider & Dual-Arrow Bass Fretboard -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <strong style="font-size:12px;">Drag to Watch the Shift!</strong>
+          <div class="row">
+            <select id="ks-display" aria-label="Fretboard Labels" class="sm">
+              <option value="notes">Notes</option>
+              <option value="frets">Frets</option>
+              <option value="degrees">Degrees (1-7)</option>
+              <option value="fingers">Fingers</option>
             </select>
-            <button id="ear-mode-btn" class="sm active">Buttons</button>
-            <button id="ear-mode-bass" class="sm">Play on Bass</button>
-          </div>
-          <div class="row">
-            <label class="chk"><input type="checkbox" id="ear-weak-mode"> Weak-Spot</label>
-            <label class="chk"><input type="checkbox" id="ear-auto-adv" checked> Auto-Next</label>
+            <span id="ks-morph-pct" class="badge info">50% Bridge</span>
           </div>
         </div>
-        <div id="ear-lock-wrap" class="hidden" style="margin-top:7px;">
-          <div class="row" style="justify-content:space-between;">
-            <span class="muted">Pluck answer on bass (lock ~350 ms)</span>
-            <span id="ear-live-pitch" class="badge info">--</span>
-          </div>
-          <div class="lock-bar"><div id="ear-lock-fill"></div></div>
+        <input type="range" id="ks-morph" min="0" max="100" value="50" aria-label="Key Shift Morph Slider">
+        <div class="row" style="justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:6px;">
+          <span>0% Old Key</span><span>50% Bridge / Leading Notes</span><span>100% New Key</span>
         </div>
+        <div class="ks-legend" style="margin-bottom:6px;">
+          <span><i class="ks-leg-dot" style="background:var(--brand-500);"></i>Old Home</span>
+          <span><i class="ks-leg-dot" style="background:#38bdf8;"></i>Old Key</span>
+          <span><i class="ks-leg-dot" style="background:#22d3ee;border:1px solid #fef08a;"></i>Bridge ★</span>
+          <span><i class="ks-leg-dot" style="background:var(--ok);border-radius:2px;"></i>New Home</span>
+          <span><i class="ks-leg-dot" style="background:#a855f7;"></i>Shared</span>
+        </div>
+        <div class="fb-wrap">
+          <div class="ks-fb-stage">
+            <div id="ks-fretboard"></div>
+            <svg id="ks-svg-arrows" class="ks-svg-overlay" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div id="ks-cheat-box" class="ks-cheat" style="margin-top:8px;"></div>
       </div>
 
-      <div class="stage-split">
-        <div class="card">
-          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
-            <strong id="ear-prompt-title">Ready to listen</strong>
-            <div class="row">
-              <select id="pocket-bpm" class="sm hidden" aria-label="Pocket BPM">
-                <option value="80">80 BPM</option>
-                <option value="100" selected>100 BPM</option>
-                <option value="120">120 BPM</option>
-              </select>
-              <button id="btn-ear-play" class="primary sm">Play (R)</button>
-              <button id="btn-ear-next" class="sm">Next (N)</button>
-            </div>
-          </div>
-          <div id="ear-prompt-desc" class="muted" style="margin-bottom:8px;"></div>
-          <div id="ear-answers" class="grid2"></div>
-          <div id="pocket-visual" class="hidden">
-            <div class="pocket-strip" id="pocket-strip"><div class="pocket-zone"></div><div class="pocket-center"></div></div>
-            <div class="row" style="justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px;"><span>-100ms Early</span><span>Pocket ±30ms</span><span>+100ms Late</span></div>
-          </div>
-          <div id="ear-feedback" style="margin-top:8px;font-weight:700;"></div>
-          <div id="ear-proof" class="muted" style="margin-top:3px;"></div>
-          <div id="ear-mini-fb" class="fb-wrap" style="margin-top:6px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">
-            <span>Weak-Spot Tracker</span>
-            <span id="ear-weakest-badge" class="badge warn">--</span>
-            <button id="btn-ear-reset-stats" class="sm">Reset</button>
-          </div>
-          <div id="ear-stats-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: TUNER & INTONATION LAB -->
-    <section id="tab-tuner" class="tab-panel">
-      <div class="card tuner-box">
-        <div class="row" style="justify-content:space-between;margin-bottom:4px;">
-          <span class="badge" id="tuner-source-badge">Input: Off</span>
-          <button id="btn-tuner-start" class="primary sm">Start iRig / Mic</button>
-        </div>
-        <div id="tuner-note" class="tuner-note">--</div>
-        <div id="tuner-hz" class="tuner-hz">0.0 Hz · 0¢</div>
-        <div id="tuner-hint" class="tuner-hint muted">Pluck any open string</div>
-        <svg class="tuner-svg" viewBox="0 0 300 124" aria-label="Tuner Meter">
-          <path d="M30 112 A120 120 0 0 1 270 112" fill="none" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
-          <path d="M132 15 A120 120 0 0 1 168 15" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="round"/>
-          <line id="tuner-needle" x1="150" y1="112" x2="150" y2="18" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" transform="rotate(0 150 112)"/>
-          <circle cx="150" cy="112" r="8" fill="#f1f5f9"/>
-          <text x="24" y="122" fill="#94a3b8" font-size="11">-50¢</text>
-          <text x="142" y="10" fill="#10b981" font-size="10">0</text>
-          <text x="250" y="122" fill="#94a3b8" font-size="11">+50¢</text>
-        </svg>
-        <canvas id="tuner-ribbon" class="scope" style="margin-top:8px;" aria-label="Pitch History Ribbon"></canvas>
-        <div class="row" style="justify-content:center;margin-top:8px;">
-          <label class="fld" style="width:190px;">
-            <span>A4 Calibration: <strong id="tuner-a4-val">440</strong> Hz</span>
-            <input type="range" id="tuner-a4" min="430" max="450" value="440">
-          </label>
-        </div>
-      </div>
-
-      <div class="stage-split">
-        <div class="card">
-          <div class="card-title">
-            <span>Reference String Pegs</span>
-            <label class="chk"><input type="checkbox" id="tuner-drone"> Drone Hold</label>
-          </div>
-          <div id="tuner-pegs" class="row"></div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>12th-Fret Intonation Check</span></div>
-          <div class="row">
-            <button id="btn-into-open" class="sm">1. Capture Open / Harm</button>
-            <button id="btn-into-12" class="sm">2. Capture 12th Fret</button>
-            <button id="btn-into-clr" class="sm">Clear</button>
-          </div>
-          <div id="into-result" class="muted" style="margin-top:6px;">Connect iRig/Mic, play open string (or 12th harmonic), capture, then fret the 12th fret and capture.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: PATTERNS & GROOVE TRAINER -->
-    <section id="tab-patterns" class="tab-panel">
-      <div class="card">
+      <!-- 3. Sub-View A: Scales (Major & Minor) Key-Change Explorer -->
+      <div id="ks-view-scales" class="card">
         <div class="card-title">
-          <span>Patterns &amp; Groove Trainer (18 Built-in)</span>
-          <div class="row">
-            <button id="btn-pat-quiz" class="sm">Quiz Mode</button>
-            <button id="btn-pat-dup" class="sm">Duplicate</button>
-            <button id="btn-pat-edit" class="sm hidden">Edit</button>
-            <button id="btn-new-pattern" class="primary sm">+ Custom</button>
-          </div>
+          <span>Scale Bridge Explorer</span>
+          <span id="ks-overlap-badge" class="badge ok">5 of 7 overlap</span>
         </div>
-        <div class="row" id="pat-cats"></div>
-      </div>
-      <div class="stage-split">
-        <div class="card">
-          <div class="card-title">
-            <span id="pat-active-title">Select a pattern</span>
-            <span id="pat-active-meta" class="badge"></span>
-          </div>
-          <div id="pat-desc" class="muted" style="margin-bottom:7px;"></div>
-          <div class="step-grid" id="pat-grid"></div>
-          <div class="tab-strip" id="pat-tab-strip"></div>
-          <div class="row" style="margin-top:8px;justify-content:space-between;">
-            <div class="row">
-              <button id="btn-pat-play" class="primary sm">Play Loop</button>
-              <button id="btn-pat-done" class="sm">Mark Learned</button>
-              <button id="btn-pat-del" class="danger sm hidden">Delete</button>
-            </div>
-            <div class="row">
-              <label class="chk"><input type="checkbox" id="pat-drums" checked> Drums</label>
-              <label class="chk"><input type="checkbox" id="pat-playalong"> Play-Along</label>
-            </div>
-          </div>
-          <div class="row" style="margin-top:6px;">
-            <label class="row muted">BPM <input type="number" id="pat-bpm" min="50" max="180" value="96" style="width:58px;padding:3px 5px;"></label>
-            <label class="row muted" style="flex:1;min-width:130px;">Swing <span id="pat-swing-v">0%</span><input type="range" id="pat-swing" min="0" max="66" value="0" style="width:80px;"></label>
-          </div>
-          <div id="pat-quiz-msg" class="muted" style="margin-top:5px;"></div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>All Patterns</span><span id="pat-progress" class="badge ok">0 learned</span></div>
-          <div id="pat-list" style="display:flex;flex-direction:column;gap:5px;max-height:330px;overflow-y:auto;"></div>
+        <div class="muted" style="margin-bottom:4px;">Old Key Scale (tap any note to hear it)</div>
+        <div id="ks-old-chips" class="row" style="margin-bottom:8px;"></div>
+        <div class="muted" style="margin-bottom:4px;">New Key Scale (cyan border = brand-new note)</div>
+        <div id="ks-new-chips" class="row" style="margin-bottom:10px;"></div>
+        <div class="muted" style="margin-bottom:5px;font-weight:700;">Step-by-Step Road Map (click any tile to play &amp; light up)</div>
+        <div id="ks-roadmap" class="ks-roadmap"></div>
+        <div class="row" style="margin-top:10px;">
+          <button id="btn-ks-play-shift" class="primary sm">Play Shift (Old → Bridge → New)</button>
+          <button id="btn-ks-play-slow" class="sm">Slow 0.7×</button>
+          <button id="btn-ks-play-old" class="sm">Play Old Scale</button>
+          <button id="btn-ks-play-new" class="sm">Play New Scale</button>
         </div>
       </div>
-    </section>
 
-    <!-- TAB 5: M-VAVE TANK-B -->
-    <section id="tab-tankb" class="tab-panel">
-      <div class="tb-chassis">
-        <div class="tb-top">
-          <div>
-            <div style="font-weight:900;letter-spacing:.4px;font-size:13px;">M-VAVE TANK-B Preset Studio</div>
-            <div class="muted" id="tb-slot-name">1A — Clean Studio DI</div>
-          </div>
-          <div class="row">
-            <button id="tb-mode-btn" class="sm active">PRESET</button>
-            <button id="tb-ab-snap" class="sm" title="Capture Snapshot A">Snap A</button>
-            <button id="tb-ab-flip" class="sm" title="Compare A vs B">A ↔ B</button>
-            <button id="tb-bank-prev" class="sm">BANK-</button>
-            <div id="tb-led" class="tb-led">1A</div>
-            <button id="tb-bank-next" class="sm">BANK+</button>
+      <!-- 4. Sub-View B: Patterns (Major & Minor) for Key Changes -->
+      <div id="ks-view-patterns" class="card hidden">
+        <div class="card-title">
+          <span>Movable Key-Change Patterns</span>
+          <div class="row" id="ks-pat-filter">
+            <button class="pill sm active" data-kpf="all">All</button>
+            <button class="pill sm" data-kpf="maj">Major Patterns</button>
+            <button class="pill sm" data-kpf="min">Minor Patterns</button>
           </div>
         </div>
-        <div class="tb-knobs" id="tb-knobs"></div>
-        <div class="tb-switches" id="tb-switches"></div>
-        <div class="row" style="margin-top:8px;">
-          <input type="text" id="tb-notes" placeholder="Song / Gig Notes for this slot (searchable)..." style="flex:1;min-width:160px;">
-          <input type="color" id="tb-led-color" title="LED Ring Color" style="width:30px;height:28px;padding:1px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);cursor:pointer;">
-        </div>
+        <div id="ks-pat-list" class="row" style="margin-bottom:8px;"></div>
+        <div id="ks-pat-desc" class="muted" style="margin-bottom:6px;"></div>
+        <div class="ks-beat-grid" id="ks-beat-grid"></div>
+        <div class="tab-strip" id="ks-tab-strip"></div>
+        <div id="ks-climb-banner" class="callout hidden" style="margin-top:6px;"></div>
         <div class="row" style="margin-top:8px;justify-content:space-between;">
           <div class="row">
-            <button id="btn-tb-audition" class="primary sm">Audition in BassLab</button>
-            <button id="btn-tb-riff" class="sm">Test Riff</button>
-            <button id="btn-tb-guide" class="sm">Dial-In / M-EFCS</button>
+            <button id="btn-ks-pat-play" class="primary sm">Play Transition</button>
+            <button id="btn-ks-pat-loop" class="sm">Loop: Off</button>
+            <button id="btn-ks-pat-slow" class="sm">Slow 0.7×</button>
+            <button id="btn-ks-pat-climb" class="ok-btn sm">Climb All 12 Keys!</button>
           </div>
-          <button id="btn-tb-midi" class="sm">MIDI PC</button>
+          <label class="row muted">BPM <input type="number" id="ks-pat-bpm" min="55" max="160" value="96" style="width:56px;padding:3px 5px;"></label>
         </div>
-        <div class="muted" style="margin-top:5px;">Flashing TANK-B hardware memory requires M-VAVE's <strong>M-EFCS</strong> app or dialing in <strong>LIVE</strong> mode. Web MIDI sends experimental <code>PC 0–35</code> on Chromium browsers (not Safari).</div>
       </div>
 
-      <div class="card">
+      <!-- 5. Interactive "Slide & Play" Mini-Challenge -->
+      <div id="ks-quiz-card" class="card hidden">
         <div class="card-title">
-          <span>36-Slot Bank Manager (1A–9D)</span>
-          <div class="row">
-            <button id="btn-tb-rename" class="sm">Rename</button>
-            <button id="btn-tb-copy" class="sm">Copy</button>
-            <button id="btn-tb-paste" class="sm">Paste</button>
-            <button id="btn-tb-reset" class="sm">Reset Slot</button>
-            <button id="btn-tb-reset-all" class="danger sm">Reset All</button>
-            <button id="btn-tb-export-all" class="sm">Export All Gig Sheet</button>
-          </div>
+          <span>Slide &amp; Play Mini-Challenge</span>
+          <span id="ks-quiz-score" class="badge ok">0 / 0 · Streak 0</span>
         </div>
-        <div class="row" style="margin-bottom:7px;">
-          <input type="text" id="tb-search" placeholder="Search name, slot, or song notes..." style="flex:1;min-width:130px;">
-          <select id="tb-genre">
-            <option value="all">All Genres</option>
-            <option value="Clean">Clean</option><option value="Funk">Funk</option>
-            <option value="Rock">Rock</option><option value="Metal">Metal</option>
-            <option value="Motown">Motown</option><option value="Reggae">Reggae</option>
-            <option value="Ambient">Ambient</option>
-          </select>
+        <div id="ks-quiz-q" style="font-weight:700;margin-bottom:8px;"></div>
+        <div id="ks-quiz-opts" class="row"></div>
+        <div id="ks-quiz-fb" style="font-weight:700;margin-top:8px;"></div>
+        <div class="row" style="margin-top:6px;">
+          <button id="btn-ks-quiz-next" class="primary sm">Next Challenge</button>
+          <span class="muted">Answer by chip, fretboard tap, or live iRig bass!</span>
         </div>
-        <div id="tb-slot-grid" class="tb-slot-grid"></div>
       </div>
     </section>
   </main>
@@ -584,424 +244,52 @@
   <div class="bottom-dock">
     <nav class="tabs" aria-label="Main Navigation">
       <button class="nav-btn active" data-tab="scales">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14M3 10h18M3 14h18"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14M3 10h18M3 14h18"/></svg>
         <span>Scales</span>
       </button>
       <button class="nav-btn" data-tab="ear">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 12a6 6 0 1 1 12 0c0 4-3 5-3 8a2 2 0 1 1-4 0"/><circle cx="12" cy="12" r="2"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 12a6 6 0 1 1 12 0c0 4-3 5-3 8a2 2 0 1 1-4 0"/><circle cx="12" cy="12" r="2"/></svg>
         <span>Ear</span>
       </button>
       <button class="nav-btn" data-tab="tuner">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-6"/><path d="M5 17a8 8 0 1 1 14 0"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 14l4-6"/><path d="M5 17a8 8 0 1 1 14 0"/></svg>
         <span>Tuner</span>
       </button>
       <button class="nav-btn" data-tab="patterns">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="12" r="2"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="12" r="2"/></svg>
         <span>Patterns</span>
       </button>
       <button class="nav-btn" data-tab="tankb">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="7.5" cy="13.5" r="1.5"/><circle cx="12" cy="13.5" r="1.5"/><circle cx="16.5" cy="13.5" r="1.5"/><path d="M6 9.5h12"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="7.5" cy="13.5" r="1.5"/><circle cx="12" cy="13.5" r="1.5"/><circle cx="16.5" cy="13.5" r="1.5"/><path d="M6 9.5h12"/></svg>
         <span>Tank-B</span>
+      </button>
+      <button class="nav-btn" data-tab="keyshift">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/><path d="M4 6v12"/></svg>
+        <span>Key Shift</span>
       </button>
     </nav>
     <div class="footer-copy">&copy; 2026 Orhem Abasolo. All rights reserved.</div>
   </div>
-</div>
-
-<!-- MODAL: iRIG & AMP THRU DSP -->
-<div id="modal-rig" class="modal-bg hidden">
-  <div class="modal">
-    <div class="modal-hd"><span>iRig Input &amp; Amp Thru Pedalboard</span><button class="sm" data-close="modal-rig">Close</button></div>
-    <div class="modal-bd">
-      <div class="row">
-        <select id="rig-device" style="flex:1;"><option value="">Default Audio Input</option></select>
-        <button id="btn-rig-scan" class="sm">Scan</button>
-        <button id="btn-rig-connect" class="primary sm">Connect</button>
-      </div>
-      <div class="grid2">
-        <label class="chk"><input type="checkbox" id="rig-raw-di" checked> Raw DI (no AEC/NS/AGC)</label>
-        <label class="fld"><span>Channel</span>
-          <select id="rig-channel"><option value="mono">Mono / Mix</option><option value="left">Ch 1 (Left / iRig)</option><option value="right">Ch 2 (Right)</option></select>
-        </label>
-      </div>
-      <canvas id="rig-scope" class="scope" aria-label="Real-Time Waveform Oscilloscope"></canvas>
-      <div class="row" style="align-items:center;">
-        <span class="muted" id="rig-db-text">-∞ dB</span>
-        <div class="meter-bar" style="flex:1;"><div id="rig-meter-fill" class="meter-fill"></div></div>
-        <span id="rig-clip-led" class="clip-led" title="Clip"></span>
-      </div>
-      <div class="grid3">
-        <label class="fld"><span>Gain: <b id="rig-gain-v">6</b> dB</span><input type="range" id="rig-gain" min="0" max="24" value="6"></label>
-        <label class="fld"><span>Gate: <b id="rig-gate-v">-55</b> dB</span><input type="range" id="rig-gate" min="-80" max="-20" value="-55"></label>
-        <label class="fld"><span>Latency: <b id="rig-lat-v">0</b> ms</span><input type="range" id="rig-latency" min="-100" max="150" value="0"></label>
-      </div>
-      <div class="callout">Headphone Check: Enabling <strong>Amp Thru</strong> with open speakers and a live mic can cause loud feedback.</div>
-      <div class="row" style="justify-content:space-between;">
-        <label class="chk"><input type="checkbox" id="rig-amp-thru"> Live Amp Thru</label>
-        <label class="chk"><input type="checkbox" id="rig-dry-bypass"> Dry/DI Bypass</label>
-        <label class="chk"><input type="checkbox" id="fx-cab" checked> Cab Sim</label>
-      </div>
-      <div class="row" id="rig-voicings"></div>
-      <div class="grid3">
-        <label class="fld"><span>Comp %</span><input type="range" id="fx-comp" min="0" max="100" value="40"></label>
-        <label class="fld"><span>Drive %</span><input type="range" id="fx-drive" min="0" max="100" value="10"></label>
-        <label class="fld"><span>Mod Type</span><select id="fx-mod-type"><option value="off">Off</option><option value="chorus">Chorus</option><option value="phaser">Phaser</option></select></label>
-        <label class="fld"><span>Mod Mix %</span><input type="range" id="fx-mod-mix" min="0" max="100" value="0"></label>
-        <label class="fld"><span>Delay %</span><input type="range" id="fx-delay" min="0" max="100" value="0"></label>
-        <label class="fld"><span>Reverb %</span><input type="range" id="fx-reverb" min="0" max="100" value="0"></label>
-        <label class="fld"><span>Low (80Hz)</span><input type="range" id="fx-low" min="-12" max="12" value="2"></label>
-        <label class="fld"><span>Mid (500Hz)</span><input type="range" id="fx-mid" min="-12" max="12" value="0"></label>
-        <label class="fld"><span>High (2.2k)</span><input type="range" id="fx-high" min="-12" max="12" value="1"></label>
-      </div>
-      <div class="row" style="align-items:center;">
-        <span class="muted">Comp GR</span>
-        <div class="meter-bar" style="flex:1;"><div id="rig-gr-fill" class="meter-fill" style="background:var(--info);"></div></div>
-      </div>
-      <div class="row">
-        <input type="text" id="rig-patch-name" placeholder="Patch name..." style="flex:1;">
-        <button id="btn-save-patch" class="sm">Save Patch</button>
-        <button id="btn-rig-to-tankb" class="sm">&rarr; Tank-B Slot</button>
-      </div>
-      <div id="rig-patches-list" class="row"></div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL: JAM, TRACKS & RECORDER -->
-<div id="modal-jam" class="modal-bg hidden">
-  <div class="modal">
-    <div class="modal-hd"><span>Jam Groove, Backing Tracks &amp; Recorder</span><button class="sm" data-close="modal-jam">Close</button></div>
-    <div class="modal-bd">
-      <div class="card-title">
-        <span>1. Sample-Accurate Groove Clock</span>
-        <span id="jam-chord-now" class="badge ok">Stopped</span>
-      </div>
-      <div class="grid2">
-        <label class="fld"><span>Groove</span>
-          <select id="jam-groove">
-            <option value="rock">Rock 8ths</option><option value="funk">Funk Pocket</option>
-            <option value="blues">Blues Shuffle</option><option value="motown">Motown Soul</option>
-            <option value="reggae">Reggae Dub</option><option value="jazz">Jazz Walking</option>
-            <option value="click">Click Track</option>
-          </select>
-        </label>
-        <label class="fld"><span>Chord Progression</span>
-          <select id="jam-prog">
-            <option value="0">I – IV – V</option>
-            <option value="1">12-Bar Blues</option>
-            <option value="2">I – V – vi – IV</option>
-            <option value="3">vi – IV – I – V</option>
-            <option value="4">ii – V – I Jazz</option>
-            <option value="5">i – bVII – bVI – V7</option>
-          </select>
-        </label>
-      </div>
-      <div class="grid3">
-        <label class="fld"><span>Key</span><select id="jam-key"></select></label>
-        <label class="fld"><span>BPM</span><input type="number" id="jam-bpm" min="60" max="160" value="100"></label>
-        <div class="fld"><span>Next Chord</span><div id="jam-next-chord" class="badge info" style="text-align:center;padding:6px;">--</div></div>
-      </div>
-      <div class="row" style="justify-content:space-between;">
-        <div class="row">
-          <label class="chk"><input type="checkbox" id="jam-countin" checked> 1-Bar Count-In</label>
-          <label class="chk"><input type="checkbox" id="jam-ramp"> +5 BPM / 4 loops</label>
-        </div>
-        <button id="btn-jam-toggle" class="primary sm">Play Groove (Space)</button>
-      </div>
-      <hr style="border:0;border-top:1px solid var(--border);margin:2px 0;">
-      <div class="card-title"><span>2. Local Backing Track (MP3/WAV/M4A)</span></div>
-      <input type="file" id="track-file" accept="audio/*" style="font-size:11px;">
-      <audio id="track-audio" controls style="width:100%;height:34px;"></audio>
-      <div class="row" style="justify-content:space-between;">
-        <label class="fld" style="width:130px;"><span>Speed: <b id="track-spd-v">1.00</b>×</span><input type="range" id="track-speed" min="0.5" max="1.25" step="0.05" value="1"></label>
-        <label class="chk"><input type="checkbox" id="track-basscut"> Bass-Cut EQ</label>
-        <div class="row">
-          <button id="btn-ab-a" class="sm">Set A</button>
-          <button id="btn-ab-b" class="sm">Set B</button>
-          <button id="btn-ab-clr" class="sm">Clear</button>
-        </div>
-      </div>
-      <hr style="border:0;border-top:1px solid var(--border);margin:2px 0;">
-      <div class="card-title"><span>3. Take Recorder (WAV + WebM/MP4)</span><span id="rec-status" class="muted">Idle</span></div>
-      <div class="row">
-        <span id="rec-led" class="rec-dot"></span>
-        <button id="btn-rec-toggle" class="primary sm">Start Recording</button>
-        <span class="muted">Captures Amp Thru + Groove/Synth mix</span>
-      </div>
-      <div id="rec-downloads" style="display:flex;flex-direction:column;gap:4px;"></div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL: SETTINGS, MIDI, BACKUP & DIAGNOSTICS -->
-<div id="modal-settings" class="modal-bg hidden">
-  <div class="modal">
-    <div class="modal-hd"><span>Settings, Backup &amp; Diagnostics</span><button class="sm" data-close="modal-settings">Close</button></div>
-    <div class="modal-bd">
-      <div class="grid2">
-        <label class="fld"><span>Theme</span>
-          <select id="set-theme">
-            <option value="stage">Stage Amber</option>
-            <option value="indigo">Studio Indigo</option>
-            <option value="emerald">Emerald</option>
-            <option value="rose">Rose</option>
-          </select>
-        </label>
-        <label class="fld"><span>Practice Time</span><div id="set-practice-min" style="padding:6px 0;font-weight:700;">0 min</div></label>
-      </div>
-      <div class="row" style="justify-content:space-between;">
-        <label class="chk"><input type="checkbox" id="set-wakelock"> Screen Wake Lock</label>
-        <span id="wakelock-status" class="badge">Inactive</span>
-      </div>
-      <div class="card-title" style="margin-top:2px;"><span>Web MIDI Foot-Pedal Mapping</span><button id="btn-midi-enable" class="sm">Enable MIDI</button></div>
-      <div class="grid4" id="midi-learn-grid"></div>
-      <div class="muted">Shortcuts: <strong>Space</strong> Jam · <strong>R</strong> Replay Ear · <strong>N</strong> Next Ear · <strong>M</strong> Mute · <strong>Esc</strong> Close Modal</div>
-      <hr style="border:0;border-top:1px solid var(--border);margin:2px 0;">
-      <div class="row">
-        <button id="btn-export-json" class="primary sm">Export JSON Backup</button>
-        <label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--surface2);border-radius:8px;padding:4px 8px;font-weight:600;font-size:11px;">
-          Import JSON <input type="file" id="import-json-file" accept=".json,application/json" class="hidden">
-        </label>
-        <button id="btn-download-sw" class="sm">Download sw.js</button>
-      </div>
-      <hr style="border:0;border-top:1px solid var(--border);margin:2px 0;">
-      <div class="card-title"><span>Self-Test Diagnostics</span><button id="btn-run-diag" class="primary sm">Run Self-Test</button></div>
-      <div id="diag-results" class="grid2" style="font-size:11px;"></div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL: CUSTOM PATTERN EDITOR -->
-<div id="modal-pattern-editor" class="modal-bg hidden">
-  <div class="modal">
-    <div class="modal-hd"><span id="pe-heading">Custom Pattern Editor</span><button class="sm" data-close="modal-pattern-editor">Close</button></div>
-    <div class="modal-bd">
-      <div class="grid3">
-        <label class="fld" style="grid-column:span 2;"><span>Title</span><input type="text" id="pe-title" placeholder="My Slap Line"></label>
-        <label class="fld"><span>BPM</span><input type="number" id="pe-bpm" min="50" max="180" value="100"></label>
-      </div>
-      <div class="grid2">
-        <label class="fld"><span>Category</span><select id="pe-cat"><option>Funk</option><option>Rock</option><option>Blues</option><option>Motown</option><option>Jazz</option><option>Slap</option><option>Latin/World</option><option>Metal</option><option>OPM/Pop</option></select></label>
-        <label class="fld"><span>Step Length</span><select id="pe-len"><option value="8">8 Steps (8th notes)</option><option value="16">16 Steps (16th notes)</option></select></label>
-      </div>
-      <label class="fld"><span>Description</span><input type="text" id="pe-desc" placeholder="Groove notes..."></label>
-      <div id="pe-steps" style="display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto;"></div>
-      <div class="row" style="justify-content:flex-end;">
-        <button data-close="modal-pattern-editor" class="sm">Cancel</button>
-        <button id="btn-pe-save" class="primary sm">Save Pattern</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL: TANK-B DIAL-IN / M-EFCS GUIDE -->
-<div id="modal-tankb-guide" class="modal-bg hidden">
-  <div class="modal">
-    <div class="modal-hd"><span>TANK-B Dial-In &amp; M-EFCS Recipe</span><button class="sm" data-close="modal-tankb-guide">Close</button></div>
-    <div class="modal-bd">
-      <pre id="tb-guide-text" class="recipe"></pre>
-      <div class="row">
-        <button id="btn-tb-copy-txt" class="primary sm">Copy Recipe</button>
-        <button id="btn-tb-dl-txt" class="sm">Download .TXT</button>
-        <button id="btn-tb-dl-json" class="sm">Download .JSON</button>
-        <button id="btn-tb-print" class="sm">Print</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="toast" class="toast hidden"></div>
-
-<script>
-(() => {
-  'use strict';
-
-  const LS_KEY = 'basslab_ni_orhem_v1';
-  const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
-  const TUNINGS = {
-    std4:  { label: '4-Str E-A-D-G',   midi: [28, 33, 38, 43] },
-    dropd: { label: 'Drop D',          midi: [26, 33, 38, 43] },
-    eb4:   { label: 'Eb Standard',     midi: [27, 32, 37, 42] },
-    bead4: { label: '4-Str BEAD',      midi: [23, 28, 33, 38] },
-    std5:  { label: '5-Str B-E-A-D-G', midi: [23, 28, 33, 38, 43] }
-  };
-  const SCALES = {
-    major:   { name:'Major (Ionian)',   iv:[0,2,4,5,7,9,11], labels:['1','2','3','4','5','6','7'],   chord:'Maj7', tip:'Core bright sound. Anchor on 1, 3, and 5 over major chords.', rel:'minor', relOff:9 },
-    minor:   { name:'Natural Minor',    iv:[0,2,3,5,7,8,10], labels:['1','2','b3','4','5','b6','b7'],chord:'m7',   tip:'Workhorse minor for rock, pop, and ballads.', rel:'major', relOff:3 },
-    pentMin: { name:'Minor Pentatonic', iv:[0,3,5,7,10],     labels:['1','b3','4','5','b7'],         chord:'m7',   tip:'Box pattern for instant rock, funk, and blues grooves.', rel:'pentMaj', relOff:3 },
-    pentMaj: { name:'Major Pentatonic', iv:[0,2,4,7,9],      labels:['1','2','3','5','6'],           chord:'Maj6', tip:'Sweet Motown, country, and upbeat pop fills.', rel:'pentMin', relOff:9 },
-    blues:   { name:'Blues Scale',      iv:[0,3,5,6,7,10],   labels:['1','b3','4','b5','5','b7'],    chord:'7',    tip:'Use the b5 passing tone chromatically between 4 and 5.', rel:'major', relOff:3 },
-    dorian:  { name:'Dorian',           iv:[0,2,3,5,7,9,10], labels:['1','2','b3','4','5','6','b7'], chord:'m7',   tip:'Funk & jazz minor. Natural 6 adds unmistakable groove.', rel:'major', relOff:10 },
-    mixo:    { name:'Mixolydian',       iv:[0,2,4,5,7,9,10], labels:['1','2','3','4','5','6','b7'],  chord:'7',    tip:'Dominant 7 groove scale—essential for classic rock and funk.', rel:'major', relOff:5 },
-    phryg:   { name:'Phrygian',         iv:[0,1,3,5,7,8,10], labels:['1','b2','b3','4','5','b6','b7'],chord:'m7b9',tip:'Dark, tension-heavy b2—popular in metal and Latin riffs.', rel:'major', relOff:8 },
-    lydian:  { name:'Lydian',           iv:[0,2,4,6,7,9,11], labels:['1','2','3','#4','5','6','7'],  chord:'Maj7#11',tip:'Dreamy major sound with the raised #4.', rel:'major', relOff:7 },
-    locrian: { name:'Locrian',          iv:[0,1,3,5,6,8,10], labels:['1','b2','b3','4','b5','b6','b7'],chord:'m7b5',tip:'Half-diminished ii chord in minor keys.', rel:'major', relOff:1 },
-    harmMin: { name:'Harmonic Minor',   iv:[0,2,3,5,7,8,11], labels:['1','2','b3','4','5','b6','7'], chord:'m(Maj7)',tip:'Classic minor turnaround pulling strongly to root.', rel:'major', relOff:3 }
-  };
-  const VOICINGS = [
-    { name:'Clean DI',  comp:35, drive:0,  modType:'off',    modMix:0,  delay:0,  reverb:0,  low:1, mid:0,  high:2,  cab:false },
-    { name:'Motown P',  comp:55, drive:12, modType:'off',    modMix:0,  delay:0,  reverb:10, low:5, mid:1,  high:-6, cab:true },
-    { name:'Funk J',    comp:60, drive:8,  modType:'chorus', modMix:25, delay:0,  reverb:8,  low:2, mid:-3, high:5,  cab:true },
-    { name:'Pick Rock', comp:45, drive:48, modType:'off',    modMix:0,  delay:0,  reverb:0,  low:3, mid:3,  high:4,  cab:true },
-    { name:'Dub Sub',   comp:50, drive:0,  modType:'off',    modMix:0,  delay:28, reverb:25, low:9, mid:-4, high:-9, cab:true }
-  ];
-  const FACTORY_PATTERNS = [
-    { id:'p1',  title:'Root-Fifth Rock Drive',  cat:'Rock',       bpm:112, desc:'Alternating root and fifth locks the verse.', steps:[{s:0,f:3,a:''},{s:0,f:3,a:''},{s:1,f:5,a:''},{s:0,f:3,a:''},{s:0,f:3,a:''},{s:0,f:3,a:''},{s:1,f:5,a:''},{s:1,f:3,a:'p'}] },
-    { id:'p2',  title:'Octave Disco Pump',      cat:'Funk',       bpm:118, desc:'Classic bouncing root-to-octave groove.', steps:[{s:0,f:3,a:'T'},{s:2,f:5,a:'P'},{s:0,f:3,a:'T'},{s:2,f:5,a:'P'},{s:0,f:3,a:'T'},{s:2,f:5,a:'P'},{s:0,f:3,a:'×'},{s:2,f:5,a:'P'}] },
-    { id:'p3',  title:'12-Bar Blues Box',       cat:'Blues',      bpm:96,  desc:'Essential 1–3–5–6–b7 walking turn.', steps:[{s:0,f:5,a:''},{s:1,f:4,a:''},{s:1,f:7,a:''},{s:2,f:4,a:''},{s:2,f:5,a:''},{s:2,f:4,a:''},{s:1,f:7,a:''},{s:1,f:4,a:''}] },
-    { id:'p4',  title:'Motown 1-5-6 Pocket',    cat:'Motown',     bpm:100, desc:'Warm flatwound-style anchor.', steps:[{s:0,f:3,a:''},{s:0,f:-1,a:''},{s:1,f:5,a:'h'},{s:2,f:5,a:''},{s:1,f:5,a:''},{s:0,f:3,a:''},{s:1,f:3,a:'/'},{s:1,f:5,a:''}] },
-    { id:'p5',  title:'Slap Thumb & Ghost',     cat:'Slap',       bpm:98,  desc:'Muted percussive ghosts keep the pocket tight.', steps:[{s:0,f:0,a:'T'},{s:0,f:0,a:'×'},{s:2,f:2,a:'P'},{s:0,f:0,a:'×'},{s:0,f:0,a:'T'},{s:0,f:3,a:'h'},{s:2,f:2,a:'P'},{s:0,f:0,a:'×'}] },
-    { id:'p6',  title:'Reggae One-Drop Root',   cat:'Latin/World',bpm:78,  desc:'Heavy syncopation leaving beat 1 open.', steps:[{s:0,f:-1,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:''},{s:1,f:7,a:''},{s:2,f:7,a:''},{s:0,f:-1,a:''},{s:1,f:7,a:''},{s:0,f:5,a:''}] },
-    { id:'p7',  title:'Jazz 4-Beat Walk',       cat:'Jazz',       bpm:120, desc:'Chord tones + chromatic approach on beat 4.', steps:[{s:0,f:3,a:''},{s:1,f:2,a:''},{s:1,f:5,a:''},{s:0,f:4,a:'/'},{s:0,f:5,a:''},{s:1,f:3,a:''},{s:1,f:7,a:''},{s:0,f:2,a:''}] },
-    { id:'p8',  title:'Power Pop 8th Pedal',    cat:'Rock',       bpm:132, desc:'Tight even 8ths with chromatic pickup.', steps:[{s:0,f:5,a:''},{s:0,f:5,a:''},{s:0,f:5,a:''},{s:0,f:5,a:''},{s:0,f:5,a:''},{s:0,f:5,a:''},{s:1,f:2,a:''},{s:1,f:4,a:''}] },
-    { id:'p9',  title:'Minor Pentatonic Riff',  cat:'Funk',       bpm:102, desc:'b7 hammer-on to root classic fill.', steps:[{s:0,f:5,a:''},{s:0,f:5,a:'×'},{s:1,f:3,a:'h'},{s:1,f:5,a:''},{s:1,f:3,a:''},{s:0,f:5,a:''},{s:0,f:3,a:'h'},{s:0,f:5,a:''}] },
-    { id:'p10', title:'Dominant 7 Boogie',      cat:'Blues',      bpm:108, desc:'Root–3–5–6 bounce used in jump blues.', steps:[{s:0,f:0,a:''},{s:0,f:4,a:''},{s:1,f:2,a:''},{s:1,f:4,a:''},{s:1,f:5,a:''},{s:1,f:4,a:''},{s:1,f:2,a:''},{s:0,f:4,a:''}] },
-    { id:'p11', title:'Soul Slide Approach',    cat:'Motown',     bpm:88,  desc:'Smooth whole-step slide into target note.', steps:[{s:0,f:3,a:''},{s:0,f:-1,a:''},{s:0,f:1,a:'/'},{s:0,f:3,a:''},{s:1,f:3,a:''},{s:1,f:5,a:''},{s:2,f:5,a:'p'},{s:2,f:2,a:''}] },
-    { id:'p12', title:'Funk Syncopated Pop',    cat:'Funk',       bpm:106, desc:'Octave pop accent on the "and" of 2.', steps:[{s:0,f:0,a:'T'},{s:0,f:0,a:'×'},{s:0,f:0,a:'T'},{s:2,f:2,a:'P'},{s:0,f:-1,a:''},{s:0,f:3,a:'T'},{s:0,f:5,a:'h'},{s:2,f:2,a:'P'}] },
-    { id:'p13', title:'Metal 8th/16th Gallop',  cat:'Metal',      bpm:138, desc:'Classic tight 16th-note iron gallop.', steps:[{s:0,f:0,a:''},{s:0,f:-1,a:''},{s:0,f:0,a:''},{s:0,f:0,a:''},{s:0,f:0,a:''},{s:0,f:-1,a:''},{s:0,f:0,a:''},{s:0,f:0,a:''},{s:0,f:3,a:''},{s:0,f:-1,a:''},{s:0,f:3,a:''},{s:0,f:3,a:''},{s:0,f:5,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:''},{s:0,f:3,a:''}] },
-    { id:'p14', title:'Bossa Nova Root-5',      cat:'Latin/World',bpm:124, desc:'Gentle dotted-quarter root/fifth sway.', steps:[{s:0,f:5,a:''},{s:0,f:-1,a:''},{s:0,f:-1,a:''},{s:1,f:7,a:''},{s:1,f:7,a:''},{s:0,f:-1,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:''}] },
-    { id:'p15', title:'Gospel Walk-Up',         cat:'Motown',     bpm:94,  desc:'Chromatic bass walk connecting I to IV.', steps:[{s:0,f:3,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:''},{s:0,f:6,a:'/'},{s:0,f:7,a:''},{s:1,f:3,a:''},{s:1,f:4,a:'/'},{s:1,f:5,a:''}] },
-    { id:'p16', title:'OPM Ballad Anchor',      cat:'OPM/Pop',    bpm:76,  desc:'Singing sustained root–5th–octave support.', steps:[{s:0,f:3,a:''},{s:0,f:-1,a:''},{s:1,f:5,a:''},{s:2,f:5,a:''},{s:1,f:5,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:'/'},{s:0,f:7,a:''}] },
-    { id:'p17', title:'Neo-Soul Syncopation',   cat:'Funk',       bpm:90,  desc:'16th-note pocket with ghosted pickups.', steps:[{s:0,f:5,a:''},{s:0,f:-1,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:'×'},{s:1,f:3,a:'h'},{s:1,f:5,a:''},{s:0,f:-1,a:''},{s:2,f:5,a:'p'},{s:1,f:3,a:''},{s:0,f:-1,a:''},{s:0,f:5,a:''},{s:0,f:-1,a:''},{s:0,f:3,a:'h'},{s:0,f:5,a:''},{s:0,f:-1,a:''},{s:1,f:3,a:''}] },
-    { id:'p18', title:'Walking Minor Turnaround',cat:'Jazz',      bpm:116, desc:'Smooth descending line back to minor i.', steps:[{s:0,f:5,a:''},{s:1,f:7,a:''},{s:1,f:5,a:''},{s:1,f:4,a:'/'},{s:1,f:3,a:''},{s:0,f:5,a:''},{s:0,f:4,a:'/'},{s:0,f:5,a:''}] }
-  ];
-
-  // M-VAVE TANK-B verified specs
-  const TB_AMPS = [
-    '1AgDb750_BS (Aguilar DB750)', '2ApSVT_BS (Ampeg SVT400T)', '3FenRum_BS (Fender Rumble100)',
-    '4MarkLm_BS (Markbass LittleMark250)', '5OrgAd_BS (Orange AD200B)', '6PjBuddy_BS (Phil Jones Bass Buddy)',
-    '7Tc21Vt_BS (Tech21 VT Bass 500)', '8DgXu_BS (Darkglass X Ultra)', '9Mar50_BS (Marshall 50 Bass)'
-  ];
-  const TB_CABS = [
-    '0 OFF', '1Agula410', '2 Ampeg Heritage SVT-810HLF', '3DavEendD410',
-    '4 Darkglass DG210C', '5FdBman410', '6 GK 410RBH', '7MbSubway210', '8OgOBC212'
-  ];
-  const TB_KNOBS = [
-    { k:'gate',      lbl:'NOISE GATE', min:0, max:100 },
-    { k:'compAtk',   lbl:'COMP ATK',   min:0, max:100 },
-    { k:'compSus',   lbl:'COMP SUS',   min:0, max:100 },
-    { k:'ampType',   lbl:'AMP TYPE',   min:1, max:9, step:1 },
-    { k:'gain',      lbl:'AMP GAIN',   min:0, max:100 },
-    { k:'treble',    lbl:'TREBLE',     min:0, max:100 },
-    { k:'mid',       lbl:'MIDDLE',     min:0, max:100 },
-    { k:'bass',      lbl:'BASS',       min:0, max:100 },
-    { k:'volume',    lbl:'VOLUME',     min:0, max:100 },
-    { k:'modFx2',    lbl:'MOD FX2',    min:0, max:100 },
-    { k:'modFx1',    lbl:'MOD FX1',    min:0, max:100 },
-    { k:'spaceMix',  lbl:'SPACE MIX',  min:0, max:100 },
-    { k:'spaceTime', lbl:'SPACE TIME', min:0, max:100 },
-    { k:'irCab',     lbl:'IR CAB',     min:0, max:8, step:1 }
-  ];
-  const SLOT_IDS = [];
-  for (let b = 1; b <= 9; b++) for (const l of ['A','B','C','D']) SLOT_IDS.push(`${b}${l}`);
-
-  function createFactoryTankBPresets() {
-    const base = { gate:0, compAtk:35, compSus:45, ampType:1, gain:35, treble:52, mid:50, bass:58, volume:70, modFx2:0, modFx1:35, spaceMix:0, spaceTime:35, irCab:1, color:'#22c55e', genre:'Clean', notes:'' };
-    const defs = {
-      '1A': { name:'Clean Studio DI',  ...base, ampType:1, irCab:1, gain:28, mid:54, color:'#38bdf8', genre:'Clean', notes:'General recording & practice' },
-      '1B': { name:'Warm Ampeg SVT',   ...base, ampType:2, irCab:2, gain:52, bass:66, mid:58, treble:48, compSus:55, color:'#f59e0b', genre:'Rock', notes:'Classic rock drive' },
-      '1C': { name:'Motown Flat P',    ...base, ampType:3, irCab:5, gain:32, bass:72, mid:52, treble:26, compSus:62, color:'#fbbf24', genre:'Motown', notes:'Ballads & soul sets' },
-      '1D': { name:'Punchy J Funk',    ...base, ampType:4, irCab:3, gain:38, bass:60, mid:38, treble:70, compAtk:28, compSus:68, modFx2:26, modFx1:32, color:'#10b981', genre:'Funk', notes:'Slap & finger funk' },
-      '2A': { name:'Orange Crunch',    ...base, ampType:5, irCab:8, gain:64, bass:60, mid:64, treble:54, gate:22, color:'#f97316', genre:'Rock' },
-      '2B': { name:'Jazz Acoustic',    ...base, ampType:6, irCab:0, gain:22, bass:50, mid:56, treble:50, spaceMix:54, spaceTime:40, color:'#a78bfa', genre:'Clean' },
-      '2C': { name:'VT Bass Grit',     ...base, ampType:7, irCab:7, gain:58, bass:62, mid:60, treble:62, gate:18, color:'#eab308', genre:'Rock' },
-      '2D': { name:'Darkglass Metal',  ...base, ampType:8, irCab:4, gain:80, bass:64, mid:46, treble:72, gate:42, compSus:72, color:'#ef4444', genre:'Metal' },
-      '3A': { name:'Marshall Pick',    ...base, ampType:9, irCab:6, gain:62, bass:54, mid:66, treble:64, gate:20, color:'#fb7185', genre:'Rock' },
-      '3B': { name:'Reggae Dub Sub',   ...base, ampType:2, irCab:2, gain:28, bass:88, mid:36, treble:18, spaceMix:30, spaceTime:62, color:'#22c55e', genre:'Reggae' },
-      '3C': { name:'Phaser Funk Lead', ...base, ampType:4, irCab:3, gain:44, modFx2:56, modFx1:42, compSus:62, color:'#06b6d4', genre:'Funk' },
-      '3D': { name:'Ambient Swell',    ...base, ampType:6, irCab:7, gain:25, modFx2:84, modFx1:45, spaceMix:86, spaceTime:70, color:'#c084fc', genre:'Ambient' }
-    };
-    const out = {};
-    SLOT_IDS.forEach((id, i) => {
-      out[id] = defs[id] ? { ...defs[id] } : { name:`User ${id}`, ...base, ampType:(i % 9) + 1, color:'#64748b', genre:'Clean', notes:'' };
-    });
-    return out;
-  }
-
-  const $ = id => document.getElementById(id);
-  function safeGetLS(k) { try { return localStorage.getItem(k); } catch { return null; } }
-  function safeSetLS(k, v) { try { localStorage.setItem(k, v); } catch {} }
-  function todayISO() { return new Date().toISOString().slice(0, 10); }
-  function noteName(midi, useFlat = state.useFlat) {
-    const arr = useFlat ? NOTES_FLAT : NOTES_SHARP;
-    return arr[((Math.round(midi) % 12) + 12) % 12];
-  }
-  function midiToFreq(m, a4 = state.a4) { return a4 * Math.pow(2, (m - 69) / 12); }
-  function freqToMidi(f, a4 = state.a4) { return 69 + 12 * Math.log2(f / a4); }
-  function valToClock(val, min = 0, max = 100) {
-    const t = Math.max(0, Math.min(1, (val - min) / (max - min || 1)));
-    const totalMin = Math.round(t * 600);
-    let h = 7 + Math.floor(totalMin / 60);
-    if (h > 12) h -= 12;
-    return `${h}:${String(totalMin % 60).padStart(2, '0')}`;
-  }
-  function knobAngle(val, min = 0, max = 100) {
-    return -135 + Math.max(0, Math.min(1, (val - min) / (max - min || 1))) * 270;
-  }
-  function modZone(v) { return v <= 15 ? 'OFF' : v <= 44 ? 'CHORUS' : v <= 72 ? 'PHASER' : 'PITCH'; }
-  function spaceZone(v) { return v <= 15 ? 'OFF' : v <= 44 ? 'DELAY' : v <= 72 ? 'REVERB' : 'DLY+REV'; }
-  function knobSubLabel(k, v) {
-    if (k.k === 'ampType') return TB_AMPS[v - 1].split(' ')[0];
-    if (k.k === 'irCab') return TB_CABS[v].split(' ')[0];
-    if (k.k === 'modFx2') return modZone(v);
-    if (k.k === 'spaceMix') return spaceZone(v);
-    return valToClock(v, k.min, k.max);
-  }
-  function toast(msg) {
-    const el = $('toast'); if (!el) return;
-    el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2500);
-  }
-  function downloadBlob(content, name, type) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click();
-  }
-
-  let saved = {};
-  try { const raw = safeGetLS(LS_KEY); if (raw) saved = JSON.parse(raw) || {}; } catch { saved = {}; }
-
-  const state = {
-    theme: saved.theme || 'stage',
-    tab: 'scales',
-    tuning: saved.tuning && TUNINGS[saved.tuning] ? saved.tuning : 'std4',
-    useFlat: !!saved.useFlat,
-    leftHanded: !!saved.leftHanded,
-    a4: saved.a4 || 440,
-    stageMode: !!saved.stageMode,
-    muted: false,
-    practiceSec: saved.practiceSec || 0,
-    dailyDate: saved.dailyDate || todayISO(),
-    dailyCount: saved.dailyDate === todayISO() ? (saved.dailyCount || 0) : 0,
-    streak: saved.streak || 0,
-    rigPatches: Array.isArray(saved.rigPatches) ? saved.rigPatches : [],
-    customPatterns: Array.isArray(saved.customPatterns) ? saved.customPatterns : [],
+<!-- ... existing code ... -->
     learnedPatterns: Array.isArray(saved.learnedPatterns) ? saved.learnedPatterns : [],
+    favoriteKeyShifts: Array.isArray(saved.favoriteKeyShifts) ? saved.favoriteKeyShifts : [],
+    ksQuizStats: saved.ksQuizStats && typeof saved.ksQuizStats === 'object' ? saved.ksQuizStats : { c:0, t:0, streak:0 },
     earStats: saved.earStats && typeof saved.earStats === 'object' ? saved.earStats : {},
-    midiMap: saved.midiMap && typeof saved.midiMap === 'object' ? saved.midiMap : { play:null, replay:null, next:null, panic:null },
-    tankBPresets: { ...createFactoryTankBPresets(), ...(saved.tankBPresets && typeof saved.tankBPresets === 'object' ? saved.tankBPresets : {}) },
-    tbSlot: '1A',
-    tbMode: 'PRESET',
-    tbClipboard: null,
-    tbSnapA: null,
-    tbCompareMode: 'A',
-    tbBypass: { space:false, mod:false, amp:false, comp:false },
+<!-- ... existing code ... -->
     activePatternId: 'p1',
     patCat: 'All',
     editingPatternId: null,
+    ksFromRoot: 0, ksFromMode: 'major',
+    ksToRoot: 2,   ksToMode: 'major',
+    ksBridge: 'slide',
+    ksSub: 'scales',
+    ksMorph: 50,
+    ksPatFilter: 'all',
+    ksPatId: 'kp1',
+    ksQuiz: null,
+    ksHighlightMidi: null,
     earDrill: 'intervals',
-    earMode: 'btn',
-    earQ: null,
-    earTotal: 0,
-    earRight: 0,
-    liveMidi: null,
-    scaleCursorMidi: null,
-    jamPlaying: false,
-    jamChordPCs: [],
-    droneOsc: null,
-    resetAllArmed: false
-  };
-
+<!-- ... existing code ... -->
   function persist() {
     safeSetLS(LS_KEY, JSON.stringify({
       theme: state.theme, tuning: state.tuning, useFlat: state.useFlat, leftHanded: state.leftHanded,
@@ -1009,1418 +297,483 @@
       dailyDate: state.dailyDate, dailyCount: state.dailyCount, streak: state.streak,
       rigPatches: state.rigPatches, customPatterns: state.customPatterns,
       learnedPatterns: state.learnedPatterns, earStats: state.earStats,
+      favoriteKeyShifts: state.favoriteKeyShifts, ksQuizStats: state.ksQuizStats,
       midiMap: state.midiMap, tankBPresets: state.tankBPresets
     }));
   }
-
-  setInterval(() => {
-    state.practiceSec += 15;
-    if ($('set-practice-min')) $('set-practice-min').textContent = `${Math.floor(state.practiceSec / 60)} min`;
-    persist();
-  }, 15000);
-
-  // Audio Engine + Upgraded Real-Time DSP
-  let ctx = null, masterGain = null, recDest = null, compNode = null;
-  let rigStream = null, rigSrc = null, rigAnalyser = null, rigScopeAnalyser = null, pitchBuf = null, scopeBuf = null;
-  let rigGainNode = null, rigCompRef = null, rigDriveNode = null;
-  let rigChorusDelay = null, rigChorusMix = null, rigPhaserMix = null, rigPhaserNodes = [];
-  let rigDelayNode = null, rigDelayFb = null, rigDelayMix = null;
-  let rigReverbNode = null, rigReverbMix = null;
-  let rigLow = null, rigMid = null, rigHigh = null, rigCab = null, rigThruGain = null, rigDryGain = null;
-  let trackSrcConnected = false, trackBassCut = null;
-  let pitchRAF = null, lastStableFreq = 0, lastRms = 0, lastOnset = 0, lastCents = 0;
-  const ribbonHistory = [];
-
-  function ensureAudio() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) { toast('Web Audio not supported.'); return null; }
-      ctx = new AC();
-      masterGain = ctx.createGain(); masterGain.gain.value = state.muted ? 0 : 0.85;
-      compNode = ctx.createDynamicsCompressor();
-      recDest = ctx.createMediaStreamDestination();
-      masterGain.connect(compNode); compNode.connect(ctx.destination);
-      masterGain.connect(recDest);
-    }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    return ctx;
-  }
-
-  function makeReverbImpulse(c, secs = 1.6, decay = 2.6) {
-    const len = Math.floor(c.sampleRate * secs);
-    const buf = c.createBuffer(2, len, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-    }
-    return buf;
-  }
-
-  function playBassNote(midi, dur = 0.55, startAt = null, vel = 0.75) {
-    const c = ensureAudio(); if (!c || state.muted) return;
-    const t = startAt !== null ? startAt : c.currentTime;
-    const f = midiToFreq(midi);
-    const osc = c.createOscillator(), sub = c.createOscillator(), filt = c.createBiquadFilter(), g = c.createGain();
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f, t);
-    sub.type = 'triangle'; sub.frequency.setValueAtTime(f, t);
-    filt.type = 'lowpass'; filt.Q.value = 2.5;
-    filt.frequency.setValueAtTime(Math.min(1800, f * 9), t);
-    filt.frequency.exponentialRampToValueAtTime(Math.max(120, f * 2.2), t + Math.min(dur, 0.35));
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.32 * vel, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(filt); sub.connect(filt); filt.connect(g); g.connect(masterGain);
-    osc.start(t); sub.start(t); osc.stop(t + dur + 0.04); sub.stop(t + dur + 0.04);
-  }
-
-  function playDrum(type, t) {
-    const c = ensureAudio(); if (!c || state.muted) return;
-    if (type === 'kick') {
-      const o = c.createOscillator(), g = c.createGain();
-      o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-      g.gain.setValueAtTime(0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.22);
-    } else if (type === 'snare') {
-      const len = Math.floor(c.sampleRate * 0.12), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = buf; f.type = 'highpass'; f.frequency.value = 1100; g.gain.value = 0.22;
-      s.connect(f); f.connect(g); g.connect(masterGain); s.start(t);
-    } else if (type === 'hat') {
-      const len = Math.floor(c.sampleRate * 0.04), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = buf; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = 0.08;
-      s.connect(f); f.connect(g); g.connect(masterGain); s.start(t);
-    } else {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = 'square'; o.frequency.setValueAtTime(type === 'accent' ? 1200 : 880, t);
-      g.gain.setValueAtTime(type === 'accent' ? 0.1 : 0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-      o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.05);
-    }
-  }
-
-  function makeDriveCurve(amount) {
-    const k = amount * 0.9, n = 1024, curve = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
-      curve[i] = k <= 0.1 ? x : ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
-    }
-    return curve;
-  }
-
-  async function scanDevices() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
-      toast('Audio device API requires HTTPS or localhost.'); return;
-    }
-    try {
-      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-      const sel = $('rig-device'); sel.innerHTML = '<option value="">Default Audio Input</option>';
-      devs.forEach((d, i) => {
-        const o = document.createElement('option'); o.value = d.deviceId;
-        o.textContent = d.label || `Audio Input ${i + 1}`; sel.appendChild(o);
-      });
-      toast(`Found ${devs.length} input(s)`);
-    } catch (e) { toast('Scan blocked: ' + e.message); }
-  }
-
-  async function connectRig() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast('iRig / Mic requires HTTPS or localhost.'); return;
-    }
-    const c = ensureAudio(); if (!c) return;
-    try {
-      if (rigStream) rigStream.getTracks().forEach(t => t.stop());
-      const rawDI = $('rig-raw-di').checked;
-      const devId = $('rig-device').value;
-      rigStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: !rawDI, noiseSuppression: !rawDI, autoGainControl: !rawDI,
-          channelCount: { ideal: 2 },
-          ...(devId ? { deviceId: { exact: devId } } : {})
-        }
-      });
-      rigSrc = c.createMediaStreamSource(rigStream);
-      const splitter = c.createChannelSplitter(2), merger = c.createGain();
-      rigSrc.connect(splitter);
-      const ch = $('rig-channel').value;
-      if (ch === 'left') splitter.connect(merger, 0);
-      else if (ch === 'right') splitter.connect(merger, 1);
-      else rigSrc.connect(merger);
-
-      rigGainNode = c.createGain();
-      rigGainNode.gain.value = Math.pow(10, (+$('rig-gain').value) / 20);
-      merger.connect(rigGainNode);
-
-      // Oscilloscope analyser
-      rigScopeAnalyser = c.createAnalyser(); rigScopeAnalyser.fftSize = 1024;
-      scopeBuf = new Float32Array(rigScopeAnalyser.fftSize);
-      rigGainNode.connect(rigScopeAnalyser);
-
-      // Path A: Cascaded ~300 Hz LPF strictly for bass pitch tracking
-      const lpf1 = c.createBiquadFilter(), lpf2 = c.createBiquadFilter();
-      lpf1.type = lpf2.type = 'lowpass'; lpf1.frequency.value = lpf2.frequency.value = 300;
-      lpf1.Q.value = lpf2.Q.value = 0.707;
-      rigAnalyser = c.createAnalyser(); rigAnalyser.fftSize = 4096;
-      pitchBuf = new Float32Array(rigAnalyser.fftSize);
-      rigGainNode.connect(lpf1); lpf1.connect(lpf2); lpf2.connect(rigAnalyser);
-
-      // Path B: Amp Thru DSP (Comp -> Drive -> Chorus / 3-stage Phaser -> 3-Band EQ -> Cab -> Delay -> Reverb)
-      rigCompRef = c.createDynamicsCompressor();
-      rigDriveNode = c.createWaveShaper();
-
-      rigChorusDelay = c.createDelay(0.05); rigChorusDelay.delayTime.value = 0.015;
-      const chLfo = c.createOscillator(), chLfoG = c.createGain();
-      chLfo.frequency.value = 1.2; chLfoG.gain.value = 0.004; chLfo.connect(chLfoG); chLfoG.connect(rigChorusDelay.delayTime); chLfo.start();
-      rigChorusMix = c.createGain();
-
-      // 3-stage All-Pass Phaser
-      rigPhaserNodes = [380, 920, 1800].map(freq => {
-        const ap = c.createBiquadFilter(); ap.type = 'allpass'; ap.frequency.value = freq; ap.Q.value = 0.9; return ap;
-      });
-      const phLfo = c.createOscillator(), phLfoG = c.createGain();
-      phLfo.frequency.value = 0.7; phLfoG.gain.value = 600;
-      phLfo.connect(phLfoG); rigPhaserNodes.forEach(n => phLfoG.connect(n.frequency)); phLfo.start();
-      rigPhaserMix = c.createGain();
-
-      rigLow = c.createBiquadFilter(); rigLow.type = 'lowshelf'; rigLow.frequency.value = 80;
-      rigMid = c.createBiquadFilter(); rigMid.type = 'peaking'; rigMid.frequency.value = 500; rigMid.Q.value = 1;
-      rigHigh = c.createBiquadFilter(); rigHigh.type = 'highshelf'; rigHigh.frequency.value = 2200;
-      rigCab = c.createBiquadFilter(); rigCab.type = 'lowpass'; rigCab.frequency.value = 4200;
-
-      rigDelayNode = c.createDelay(1.2); rigDelayNode.delayTime.value = 0.34;
-      rigDelayFb = c.createGain(); rigDelayFb.gain.value = 0.35;
-      rigDelayMix = c.createGain();
-      rigDelayNode.connect(rigDelayFb); rigDelayFb.connect(rigDelayNode);
-
-      rigReverbNode = c.createConvolver(); rigReverbNode.buffer = makeReverbImpulse(c);
-      rigReverbMix = c.createGain();
-
-      rigThruGain = c.createGain(); rigDryGain = c.createGain();
-
-      rigGainNode.connect(rigCompRef); rigCompRef.connect(rigDriveNode);
-      rigDriveNode.connect(rigLow);
-      rigDriveNode.connect(rigChorusDelay); rigChorusDelay.connect(rigChorusMix); rigChorusMix.connect(rigLow);
-      rigDriveNode.connect(rigPhaserNodes[0]); rigPhaserNodes[0].connect(rigPhaserNodes[1]); rigPhaserNodes[1].connect(rigPhaserNodes[2]);
-      rigPhaserNodes[2].connect(rigPhaserMix); rigPhaserMix.connect(rigLow);
-
-      rigLow.connect(rigMid); rigMid.connect(rigHigh); rigHigh.connect(rigCab);
-      rigCab.connect(rigThruGain);
-      rigCab.connect(rigDelayNode); rigDelayNode.connect(rigDelayMix); rigDelayMix.connect(rigThruGain);
-      rigCab.connect(rigReverbNode); rigReverbNode.connect(rigReverbMix); rigReverbMix.connect(rigThruGain);
-      rigThruGain.connect(masterGain);
-
-      rigGainNode.connect(rigDryGain); rigDryGain.connect(masterGain);
-      updateFX();
-
-      $('rig-status-dot').className = 'dot on';
-      $('rig-status-text').textContent = 'iRig Live';
-      $('hdr-rig-badge').textContent = 'Live';
-      $('hdr-rig-badge').className = 'badge ok';
-      $('tuner-source-badge').textContent = 'Input: Live (LPF 300Hz)';
-      $('btn-rig-connect').textContent = 'Reconnect';
-      toast('iRig / Audio Input connected');
-      scanDevices();
-      if (!pitchRAF) pitchLoop();
-    } catch (e) {
-      $('rig-status-dot').className = 'dot err';
-      toast('Input error: ' + e.message);
-    }
-  }
-
-  function updateFX() {
-    if (!rigGainNode) return;
-    rigGainNode.gain.value = Math.pow(10, (+$('rig-gain').value) / 20);
-    const thru = $('rig-amp-thru').checked && !state.muted;
-    const dry = $('rig-dry-bypass').checked;
-    rigThruGain.gain.value = thru && !dry ? 0.9 : 0;
-    rigDryGain.gain.value = thru && dry ? 0.9 : 0;
-    if (rigCompRef) {
-      const cVal = +$('fx-comp').value;
-      rigCompRef.threshold.value = -8 - cVal * 0.34;
-      rigCompRef.ratio.value = 1 + cVal * 0.07;
-    }
-    rigDriveNode.curve = makeDriveCurve(+$('fx-drive').value);
-    const mType = $('fx-mod-type').value, mMix = +$('fx-mod-mix').value / 100;
-    rigChorusMix.gain.value = mType === 'chorus' ? mMix * 0.5 : 0;
-    rigPhaserMix.gain.value = mType === 'phaser' ? mMix * 0.65 : 0;
-    rigDelayMix.gain.value = (+$('fx-delay').value / 100) * 0.55;
-    rigReverbMix.gain.value = (+$('fx-reverb').value / 100) * 0.5;
-    rigLow.gain.value = +$('fx-low').value;
-    rigMid.gain.value = +$('fx-mid').value;
-    rigHigh.gain.value = +$('fx-high').value;
-    rigCab.frequency.value = $('fx-cab').checked ? 4200 : 18000;
-  }
-
-  function detectPitchYIN(buf, sr) {
-    let rms = 0, peak = 0;
-    for (let i = 0; i < buf.length; i++) {
-      const a = Math.abs(buf[i]); rms += buf[i] * buf[i]; if (a > peak) peak = a;
-    }
-    rms = Math.sqrt(rms / buf.length);
-    const db = rms > 1e-6 ? 20 * Math.log10(rms) : -96;
-    if (db < +$('rig-gate').value) return { freq:0, rms, peak, db };
-
-    const half = Math.floor(buf.length / 2);
-    const minTau = Math.max(4, Math.floor(sr / 450));
-    const maxTau = Math.min(half - 2, Math.floor(sr / 28));
-    const yin = new Float32Array(maxTau + 1);
-    yin[0] = 1; let running = 0;
-    for (let tau = 1; tau <= maxTau; tau++) {
-      let diff = 0;
-      for (let i = 0; i < half; i += 2) { const d = buf[i] - buf[i + tau]; diff += d * d; }
-      running += diff;
-      yin[tau] = running > 0 ? (diff * tau) / running : 1;
-    }
-    let tauEst = -1;
-    for (let tau = minTau; tau < maxTau; tau++) {
-      if (yin[tau] < 0.16) { while (tau + 1 < maxTau && yin[tau + 1] < yin[tau]) tau++; tauEst = tau; break; }
-    }
-    if (tauEst < 0) return { freq:0, rms, peak, db };
-    if (tauEst * 2 < maxTau && yin[tauEst * 2] < 0.25) tauEst *= 2;
-    else if (lastStableFreq > 0) {
-      const cand = sr / tauEst;
-      if (Math.abs(cand / lastStableFreq - 2) < 0.08 && tauEst * 2 < maxTau && yin[tauEst * 2] < 0.34) tauEst *= 2;
-    }
-    const x0 = Math.max(minTau, tauEst - 1), x2 = Math.min(maxTau, tauEst + 1);
-    const y0 = yin[x0], y1 = yin[tauEst], y2 = yin[x2];
-    const denom = 2 * (2 * y1 - y2 - y0);
-    const freq = sr / (denom ? tauEst + (y2 - y0) / denom : tauEst);
-    return { freq: freq >= 27 && freq <= 460 ? freq : 0, rms, peak, db };
-  }
-
-  function drawScope() {
-    const cv = $('rig-scope'); if (!cv || !rigScopeAnalyser || $('modal-rig').classList.contains('hidden')) return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = cv.clientWidth || 300, h = cv.clientHeight || 68;
-    if (cv.width !== Math.floor(w * dpr)) { cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); }
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#050a14'; g.fillRect(0, 0, w, h);
-    rigScopeAnalyser.getFloatTimeDomainData(scopeBuf);
-    g.strokeStyle = '#38bdf8'; g.lineWidth = 1.6; g.beginPath();
-    for (let i = 0; i < scopeBuf.length; i += 2) {
-      const x = (i / scopeBuf.length) * w, y = h / 2 - scopeBuf[i] * (h * 0.44);
-      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-    }
-    g.stroke();
-  }
-
-  function drawRibbon(cents) {
-    const cv = $('tuner-ribbon'); if (!cv || state.tab !== 'tuner') return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = cv.clientWidth || 280, h = cv.clientHeight || 68;
-    if (cv.width !== Math.floor(w * dpr)) { cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); }
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#050a14'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(16,185,129,.35)'; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-    if (cents !== null) { ribbonHistory.push(cents); if (ribbonHistory.length > 120) ribbonHistory.shift(); }
-    for (let i = 0; i < ribbonHistory.length; i++) {
-      const c = ribbonHistory[i], x = (i / 120) * w, y = h / 2 - (Math.max(-50, Math.min(50, c)) / 50) * (h * 0.42);
-      g.fillStyle = Math.abs(c) <= 4 ? '#10b981' : '#fbbf24';
-      g.fillRect(x, y - 1.5, 2.5, 3);
-    }
-  }
-
-  let earLockMidi = null, earLockStart = 0;
-  function pitchLoop() {
-    pitchRAF = requestAnimationFrame(pitchLoop);
-    if (!rigAnalyser || !ctx) return;
-    rigAnalyser.getFloatTimeDomainData(pitchBuf);
-    const res = detectPitchYIN(pitchBuf, ctx.sampleRate);
-    const pct = Math.max(0, Math.min(100, ((res.db + 70) / 70) * 100));
-    $('mini-meter-fill').style.width = pct + '%';
-    $('rig-meter-fill').style.width = pct + '%';
-    $('rig-db-text').textContent = res.db > -90 ? `${res.db.toFixed(1)} dB` : '-∞ dB';
-    $('rig-clip-led').classList.toggle('on', res.peak >= 0.98);
-    if (rigCompRef) $('rig-gr-fill').style.width = Math.max(0, Math.min(100, Math.abs(rigCompRef.reduction || 0) * 5)) + '%';
-    drawScope();
-
-    const now = performance.now();
-    const isOnset = res.rms > lastRms * 1.9 && res.rms > 0.015 && (now - lastOnset) > 120;
-    if (isOnset) { lastOnset = now; earLockStart = now; }
-    lastRms = res.rms * 0.65 + lastRms * 0.35;
-
-    if (res.freq > 0) {
-      lastStableFreq = res.freq;
-      const mFloat = freqToMidi(res.freq), mRound = Math.round(mFloat);
-      const cents = Math.round((mFloat - mRound) * 100);
-      lastCents = cents;
-      const label = `${noteName(mRound)}${Math.floor(mRound / 12) - 1}`;
-      $('live-note-pill').classList.remove('hidden');
-      $('live-note-pill').textContent = `${label} ${cents >= 0 ? '+' : ''}${cents}¢`;
-      if (state.liveMidi !== mRound) { state.liveMidi = mRound; if (state.tab === 'scales') renderFretboard(); }
-
-      // Tuner + Auto-String Target Hint
-      $('tuner-note').textContent = label;
-      $('tuner-note').className = 'tuner-note' + (Math.abs(cents) <= 4 ? ' in-tune' : '');
-      $('tuner-hz').textContent = `${res.freq.toFixed(1)} Hz · ${cents >= 0 ? '+' : ''}${cents}¢`;
-      $('tuner-needle').setAttribute('transform', `rotate(${Math.max(-50, Math.min(50, cents))} 150 112)`);
-      const nearest = TUNINGS[state.tuning].midi.reduce((a, b) => Math.abs(freqToMidi(res.freq) - b) < Math.abs(freqToMidi(res.freq) - a) ? b : a);
-      const targetCents = Math.round((mFloat - nearest) * 100);
-      const tLbl = `${noteName(nearest)}${Math.floor(nearest/12)-1} (${midiToFreq(nearest).toFixed(1)} Hz)`;
-      const hint = Math.abs(targetCents) <= 3 ? `Target: ${tLbl} · IN TUNE ✓` :
-                   targetCents < 0 ? `Target: ${tLbl} · ${targetCents}¢ Flat → Tighten ↑` :
-                   `Target: ${tLbl} · +${targetCents}¢ Sharp → Loosen ↓`;
-      $('tuner-hint').textContent = hint;
-      $('tuner-hint').style.color = Math.abs(targetCents) <= 3 ? 'var(--ok)' : 'var(--brand-400)';
-      drawRibbon(cents);
-
+<!-- ... existing code ... -->
       // Patterns Live Play-Along Grader
       if (state.tab === 'patterns' && $('pat-playalong').checked && patTimer) gradePatternStep(mRound);
 
-      // Ear live bass lock
-      if (state.tab === 'ear' && state.earMode === 'bass' && state.earQ && !state.earQ.done) {
-        $('ear-live-pitch').textContent = label;
-        if (earLockMidi === mRound && !isOnset) {
-          const held = Math.min(1, (now - earLockStart) / 350);
-          $('ear-lock-fill').style.width = (held * 100) + '%';
-          if (held >= 1) handleBassAnswer(mRound);
-        } else { earLockMidi = mRound; earLockStart = now; $('ear-lock-fill').style.width = '0%'; }
+      // Key Shift Live Quiz iRig Answer
+      if (state.tab === 'keyshift' && state.ksQuiz && !state.ksQuiz.done) {
+        if ((mRound % 12) === state.ksQuiz.ansPC) gradeKsQuiz(state.ksQuiz.ansPC);
       }
-    } else {
-      $('live-note-pill').classList.add('hidden');
-      if (state.liveMidi !== null) { state.liveMidi = null; if (state.tab === 'scales') renderFretboard(); }
-      earLockMidi = null; $('ear-lock-fill').style.width = '0%';
-      drawRibbon(null);
+
+      // Ear live bass lock
+<!-- ... existing code ... -->
+  function runDiagnostics() {
+    const domOk = ['modal-rig','modal-jam','modal-settings','modal-pattern-editor','modal-tankb-guide','rec-led','btn-rec-toggle','tab-keyshift','ks-fretboard','ks-svg-arrows'].every(id => !!$(id));
+    let lsOk = false; try { localStorage.setItem('__bt','1'); localStorage.removeItem('__bt'); lsOk = true; } catch {}
+    const mimes = (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function')
+      ? ['audio/webm;codecs=opus','audio/webm','audio/mp4'].filter(m => MediaRecorder.isTypeSupported(m)) : [];
+    const checks = [
+      ['DOM Integrity (6 Tabs)', domOk, domOk ? 'PASS' : 'FAIL'],
+      ['Key Shift Lab + SVG', !!($('tab-keyshift') && $('ks-fretboard') && $('ks-svg-arrows')), 'PASS'],
+      ['Secure Context (HTTPS)', window.isSecureContext, window.isSecureContext ? 'PASS' : 'WARN'],
+<!-- ... existing code ... -->
+          if (obj.earStats && typeof obj.earStats === 'object') state.earStats = obj.earStats;
+          if (Array.isArray(obj.favoriteKeyShifts)) state.favoriteKeyShifts = obj.favoriteKeyShifts;
+          if (obj.ksQuizStats && typeof obj.ksQuizStats === 'object') state.ksQuizStats = obj.ksQuizStats;
+          if (obj.tankBPresets && typeof obj.tankBPresets === 'object') state.tankBPresets = { ...createFactoryTankBPresets(), ...obj.tankBPresets };
+          persist(); renderFretboard(); renderTunerPegs(); renderPatternsList(); renderActivePattern(); renderRigPatches(); renderEarStats(); renderTankB(); renderKeyShift();
+          toast('Backup restored safely');
+<!-- ... existing code ... -->
+    $('btn-panic').addEventListener('click', toggleMute);
+    $('quick-tuning').value = state.tuning;
+    $('quick-tuning').addEventListener('change', e => { state.tuning = e.target.value; persist(); renderFretboard(); renderTunerPegs(); renderActivePattern(); renderKeyShift(); });
+    $('quick-enh').textContent = state.useFlat ? '♭' : '♯';
+    $('quick-enh').addEventListener('click', () => { state.useFlat = !state.useFlat; $('quick-enh').textContent = state.useFlat ? '♭' : '♯'; persist(); renderFretboard(); renderTunerPegs(); renderActivePattern(); renderKeyShift(); });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { document.querySelectorAll('.modal-bg').forEach(m => m.classList.add('hidden')); return; }
+      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.tab === 'keyshift' && state.ksSub === 'patterns') toggleKsPatternPlay();
+        else toggleJam();
+      }
+      else if (e.key === 'r' || e.key === 'R') playEarQuestion();
+      else if (e.key === 'n' || e.key === 'N') newEarQuestion();
+      else if (e.key === 'm' || e.key === 'M') toggleMute();
+    });
+  }
+
+  // TAB 6: KEY SHIFT (TRANSPOSE & MODULATION LAB)
+  const KS_PATTERNS = [
+    { id:'kp1', mode:'maj', name:'Half-Step Slide-Up', desc:'Root – 3 – 5 – [b2 slide] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:4,a:''},{t:'old',iv:7,a:''},{t:'bridge',iv:-1,a:'/'},{t:'new',iv:0,a:''},{t:'new',iv:4,a:''},{t:'new',iv:7,a:''},{t:'new',iv:0,a:''}] },
+    { id:'kp2', mode:'maj', name:'5th Magnet Turnaround', desc:'Root – 5 – 6 – [New 5] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:7,a:''},{t:'old',iv:9,a:''},{t:'bridge',iv:7,a:'h',newRel:true},{t:'new',iv:0,a:''},{t:'new',iv:7,a:''},{t:'new',iv:4,a:''},{t:'new',iv:0,a:''}] },
+    { id:'kp3', mode:'maj', name:'Chromatic Walk-Up', desc:'Root – 2 – 3 – [leading #/b] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:2,a:''},{t:'old',iv:4,a:''},{t:'bridge',iv:-1,a:'/'},{t:'new',iv:0,a:''},{t:'new',iv:2,a:''},{t:'new',iv:4,a:''},{t:'new',iv:0,a:''}] },
+    { id:'kp4', mode:'maj', name:'Scale-Run Chorus Lift', desc:'Root – 2 – 3 – 5 – [New 7] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:2,a:''},{t:'old',iv:4,a:''},{t:'bridge',iv:-1,a:'h'},{t:'new',iv:0,a:''},{t:'new',iv:4,a:''},{t:'new',iv:7,a:''},{t:'new',iv:12,a:''}] },
+    { id:'kp5', mode:'min', name:'Dark Half-Step Shift', desc:'Root – b3 – 4 – [New b2] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:3,a:''},{t:'old',iv:5,a:''},{t:'bridge',iv:1,a:'/',newRel:true},{t:'new',iv:0,a:''},{t:'new',iv:3,a:''},{t:'new',iv:5,a:''},{t:'new',iv:0,a:''}] },
+    { id:'kp6', mode:'min', name:'Rock Gallop Lift', desc:'Root – Root – b7 – [New 5] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:0,a:'×'},{t:'old',iv:10,a:''},{t:'bridge',iv:7,a:'h',newRel:true},{t:'new',iv:0,a:''},{t:'new',iv:0,a:'×'},{t:'new',iv:7,a:''},{t:'new',iv:0,a:''}] },
+    { id:'kp7', mode:'min', name:'Relative Major Escape', desc:'Root – b3 – 5 – 6 → New Major Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:3,a:''},{t:'old',iv:7,a:''},{t:'bridge',iv:9,a:'/'},{t:'new',iv:0,a:''},{t:'new',iv:4,a:''},{t:'new',iv:7,a:''},{t:'new',iv:0,a:''}] },
+    { id:'kp8', mode:'min', name:'Smooth Walk-Down', desc:'Root – b7 – b6 – [New 5] → New Root',
+      steps:[{t:'old',iv:0,a:''},{t:'old',iv:10,a:''},{t:'old',iv:8,a:''},{t:'bridge',iv:7,a:'/',newRel:true},{t:'new',iv:0,a:''},{t:'new',iv:3,a:''},{t:'new',iv:7,a:''},{t:'new',iv:0,a:''}] }
+  ];
+
+  let ksPatTimer = null, ksPatNext = 0, ksPatStep = 0, ksLoop = false, ksClimb = false, ksSlow = false;
+
+  function ksFindFret(pc, preferMin = 0) {
+    const open = TUNINGS[state.tuning].midi;
+    let best = { s:0, f:((pc - open[0]) % 12 + 12) % 12, m: open[0] + ((pc - open[0]) % 12 + 12) % 12 };
+    for (let s = 0; s < open.length; s++) {
+      for (let f = 0; f <= 12; f++) {
+        const m = open[s] + f;
+        if ((m % 12) === pc) {
+          if (Math.abs(f - Math.max(2, preferMin)) < Math.abs(best.f - Math.max(2, preferMin))) {
+            best = { s, f, m };
+          }
+        }
+      }
     }
+    return best;
   }
 
-  // TAB 1: SCALES & FRETBOARD
-  let scalePlayTimer = null;
-  function initScales() {
-    const rSel = $('scale-root'), tSel = $('scale-type');
-    rSel.innerHTML = NOTES_SHARP.map((n, i) => `<option value="${i}">${noteName(i)}</option>`).join('');
-    tSel.innerHTML = Object.entries(SCALES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
-    rSel.value = '4';
-    ['scale-root','scale-type','scale-overlay','scale-display','scale-scope'].forEach(id => $(id).addEventListener('change', renderFretboard));
-    $('btn-scale-lh').textContent = `LH: ${state.leftHanded ? 'On' : 'Off'}`;
-    $('btn-scale-lh').addEventListener('click', () => {
-      state.leftHanded = !state.leftHanded;
-      $('btn-scale-lh').textContent = `LH: ${state.leftHanded ? 'On' : 'Off'}`;
-      persist(); renderFretboard();
-    });
-    $('btn-scale-rel').addEventListener('click', () => {
-      const sc = SCALES[tSel.value];
-      rSel.value = String((+rSel.value + sc.relOff) % 12);
-      tSel.value = sc.rel;
-      renderFretboard(); toast(`Jumped to relative ${SCALES[sc.rel].name}`);
-    });
-    $('btn-scale-play').addEventListener('click', playScaleSeq);
-    $('btn-scale-drone').addEventListener('click', () => {
-      if (state.droneOsc) { stopDrone(); return; }
-      const root = +rSel.value, base = TUNINGS[state.tuning].midi[0];
-      startDrone(base + ((root - base) % 12 + 12) % 12, true);
-    });
-    renderFretboard();
+  function ksShiftInfo() {
+    let diff = (state.ksToRoot - state.ksFromRoot + 12) % 12;
+    if (diff > 6) diff -= 12;
+    const names = { 0:'Same Home (0 frets)', 1:'+1 fret ↑ (Half Step)', 2:'+2 frets ↑ (Whole Step)', 3:'+3 frets ↑ (Minor 3rd)', 4:'+4 frets ↑ (Major 3rd)', 5:'+5 frets ↑ (4th Jump)', 6:'+6 frets (Tritone)', '-1':'-1 fret ↓ (Half Step)', '-2':'-2 frets ↓ (Whole Step)', '-3':'-3 frets ↓ (Minor 3rd)', '-4':'-4 frets ↓ (Major 3rd)', '-5':'-5 frets ↓ (4th Down)' };
+    return { diff, label: names[diff] || `${diff > 0 ? '+' : ''}${diff} frets` };
   }
 
-  function playScaleSeq() {
-    if (scalePlayTimer) { clearTimeout(scalePlayTimer); scalePlayTimer = null; state.scaleCursorMidi = null; renderFretboard(); $('btn-scale-play').textContent = 'Play Scale'; return; }
-    const root = +$('scale-root').value, sc = SCALES[$('scale-type').value];
-    const base = TUNINGS[state.tuning].midi[0];
-    const start = base + ((root - base) % 12 + 12) % 12;
-    let seq = sc.iv.concat([12]).map(o => start + o);
-    const dir = $('scale-dir').value;
-    if (dir === 'down') seq = seq.reverse();
-    else if (dir === 'updown') seq = seq.concat(seq.slice(0, -1).reverse());
-    else if (dir === 'rand') seq = seq.slice().sort(() => Math.random() - 0.5);
-    const ms = +$('scale-spd').value;
-    let idx = 0; $('btn-scale-play').textContent = 'Stop';
-    const step = () => {
-      if (idx >= seq.length) { scalePlayTimer = null; state.scaleCursorMidi = null; $('btn-scale-play').textContent = 'Play Scale'; renderFretboard(); return; }
-      const m = seq[idx++]; state.scaleCursorMidi = m; playBassNote(m, ms / 900); renderFretboard();
-      scalePlayTimer = setTimeout(step, ms);
+  function ksBridgePCs() {
+    const f = state.ksFromRoot, t = state.ksToRoot;
+    if (state.ksBridge === 'half') return [(t + 11) % 12];
+    if (state.ksBridge === 'fifth') return [(t + 7) % 12];
+    if (state.ksBridge === 'scale') return [(f + 2) % 12, (t + 7) % 12, (t + 11) % 12];
+    if (state.ksBridge === 'pivot') {
+      const oldPCs = SCALES[state.ksFromMode].iv.map(v => (f + v) % 12);
+      const newPCs = SCALES[state.ksToMode].iv.map(v => (t + v) % 12);
+      return oldPCs.filter(x => newPCs.includes(x) && x !== f && x !== t).slice(0, 3);
+    }
+    return [(t + 11) % 12];
+  }
+
+  function initKeyShift() {
+    const fSel = $('ks-from-root'), tSel = $('ks-to-root');
+    const popKeys = () => {
+      const opts = NOTES_SHARP.map((_, i) => `<option value="${i}">${noteName(i)}</option>`).join('');
+      fSel.innerHTML = opts; tSel.innerHTML = opts;
+      fSel.value = String(state.ksFromRoot); tSel.value = String(state.ksToRoot);
     };
-    step();
+    popKeys();
+    fSel.addEventListener('change', () => { state.ksFromRoot = +fSel.value; renderKeyShift(); });
+    tSel.addEventListener('change', () => { state.ksToRoot = +tSel.value; renderKeyShift(); });
+    $('ks-from-maj').addEventListener('click', () => { state.ksFromMode = 'major'; renderKeyShift(); });
+    $('ks-from-min').addEventListener('click', () => { state.ksFromMode = 'minor'; renderKeyShift(); });
+    $('ks-to-maj').addEventListener('click', () => { state.ksToMode = 'major'; renderKeyShift(); });
+    $('ks-to-min').addEventListener('click', () => { state.ksToMode = 'minor'; renderKeyShift(); });
+    $('ks-nudge-m1').addEventListener('click', () => { state.ksToRoot = (state.ksToRoot + 11) % 12; renderKeyShift(); });
+    $('ks-nudge-p1').addEventListener('click', () => { state.ksToRoot = (state.ksToRoot + 1) % 12; renderKeyShift(); });
+    $('ks-nudge-p2').addEventListener('click', () => { state.ksToRoot = (state.ksToRoot + 2) % 12; renderKeyShift(); });
+    $('ks-swap').addEventListener('click', () => {
+      const r = state.ksFromRoot, m = state.ksFromMode;
+      state.ksFromRoot = state.ksToRoot; state.ksFromMode = state.ksToMode;
+      state.ksToRoot = r; state.ksToMode = m; renderKeyShift();
+    });
+
+    $('ks-presets').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.ksp;
+      if (k === 'pop') { state.ksFromRoot = 7; state.ksFromMode = 'major'; state.ksToRoot = 8; state.ksToMode = 'major'; state.ksBridge = 'half'; }
+      else if (k === 'chorus') { state.ksFromRoot = 0; state.ksFromMode = 'major'; state.ksToRoot = 2; state.ksToMode = 'major'; state.ksBridge = 'slide'; }
+      else if (k === 'rel') { state.ksFromRoot = 0; state.ksFromMode = 'major'; state.ksToRoot = 9; state.ksToMode = 'minor'; state.ksBridge = 'pivot'; }
+      else if (k === 'parallel') { state.ksFromRoot = 7; state.ksFromMode = 'major'; state.ksToRoot = 7; state.ksToMode = 'minor'; state.ksBridge = 'pivot'; }
+      else if (k === 'fourth') { state.ksFromRoot = 0; state.ksFromMode = 'major'; state.ksToRoot = 5; state.ksToMode = 'major'; state.ksBridge = 'fifth'; }
+      renderKeyShift(); toast(`Loaded: ${b.textContent}`);
+    }));
+
+    $('ks-bridge-pills').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      state.ksBridge = b.dataset.bridge; renderKeyShift();
+    }));
+
+    $('ks-sub-scales').addEventListener('click', () => { state.ksSub = 'scales'; renderKeyShift(); });
+    $('ks-sub-patterns').addEventListener('click', () => { state.ksSub = 'patterns'; renderKeyShift(); });
+    $('ks-display').addEventListener('change', renderKeyShift);
+    $('ks-morph').addEventListener('input', e => {
+      state.ksMorph = +e.target.value;
+      $('ks-morph-pct').textContent = state.ksMorph <= 30 ? `${state.ksMorph}% Old Key` : state.ksMorph >= 70 ? `${state.ksMorph}% New Key` : `${state.ksMorph}% Bridge`;
+      renderKsFretboard();
+    });
+
+    $('btn-ks-play-shift').addEventListener('click', () => playKsScaleShift(1));
+    $('btn-ks-play-slow').addEventListener('click', () => playKsScaleShift(0.7));
+    $('btn-ks-play-old').addEventListener('click', () => playKsScale(state.ksFromRoot, state.ksFromMode));
+    $('btn-ks-play-new').addEventListener('click', () => playKsScale(state.ksToRoot, state.ksToMode));
+
+    $('ks-pat-filter').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      state.ksPatFilter = b.dataset.kpf;
+      $('ks-pat-filter').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      renderKsPatterns();
+    }));
+    $('btn-ks-pat-play').addEventListener('click', toggleKsPatternPlay);
+    $('btn-ks-pat-loop').addEventListener('click', () => { ksLoop = !ksLoop; $('btn-ks-pat-loop').textContent = `Loop: ${ksLoop ? 'On' : 'Off'}`; });
+    $('btn-ks-pat-slow').addEventListener('click', () => { ksSlow = !ksSlow; $('btn-ks-pat-slow').classList.toggle('active', ksSlow); });
+    $('btn-ks-pat-climb').addEventListener('click', () => {
+      ksClimb = !ksClimb; ksLoop = ksClimb;
+      $('btn-ks-pat-climb').textContent = ksClimb ? 'Climbing… (Stop)' : 'Climb All 12 Keys!';
+      $('btn-ks-pat-loop').textContent = `Loop: ${ksLoop ? 'On' : 'Off'}`;
+      if (ksClimb && !ksPatTimer) toggleKsPatternPlay();
+    });
+
+    $('btn-ks-fav-save').addEventListener('click', () => {
+      const f = `${noteName(state.ksFromRoot)} ${state.ksFromMode === 'major' ? 'Maj' : 'Min'}`;
+      const t = `${noteName(state.ksToRoot)} ${state.ksToMode === 'major' ? 'Maj' : 'Min'}`;
+      state.favoriteKeyShifts.push({ label:`${f} → ${t}`, fromRoot:state.ksFromRoot, fromMode:state.ksFromMode, toRoot:state.ksToRoot, toMode:state.ksToMode, bridge:state.ksBridge });
+      persist(); renderKsFavs(); toast('Saved key change!');
+    });
+
+    $('btn-ks-quiz-toggle').addEventListener('click', () => {
+      const card = $('ks-quiz-card'); card.classList.toggle('hidden');
+      if (!card.classList.contains('hidden')) newKsQuiz();
+    });
+    $('btn-ks-quiz-next').addEventListener('click', newKsQuiz);
+
+    renderKeyShift();
   }
 
-  function renderFretboard() {
-    const root = +$('scale-root').value || 0;
-    const sc = SCALES[$('scale-type').value] || SCALES.major;
-    const ov = $('scale-overlay').value;
-    const disp = $('scale-display').value;
-    const scope = $('scale-scope').value;
+  function renderKeyShift() {
+    $('ks-from-root').innerHTML = NOTES_SHARP.map((_, i) => `<option value="${i}">${noteName(i)}</option>`).join('');
+    $('ks-to-root').innerHTML = NOTES_SHARP.map((_, i) => `<option value="${i}">${noteName(i)}</option>`).join('');
+    $('ks-from-root').value = String(state.ksFromRoot);
+    $('ks-to-root').value = String(state.ksToRoot);
+    $('ks-from-maj').classList.toggle('active', state.ksFromMode === 'major');
+    $('ks-from-min').classList.toggle('active', state.ksFromMode === 'minor');
+    $('ks-to-maj').classList.toggle('active', state.ksToMode === 'major');
+    $('ks-to-min').classList.toggle('active', state.ksToMode === 'minor');
+    $('ks-bridge-pills').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.bridge === state.ksBridge));
+    $('ks-sub-scales').classList.toggle('primary', state.ksSub === 'scales');
+    $('ks-sub-patterns').classList.toggle('primary', state.ksSub === 'patterns');
+    $('ks-view-scales').classList.toggle('hidden', state.ksSub !== 'scales');
+    $('ks-view-patterns').classList.toggle('hidden', state.ksSub !== 'patterns');
+
+    const info = ksShiftInfo();
+    const fName = `${noteName(state.ksFromRoot)} ${state.ksFromMode === 'major' ? 'Major' : 'Minor'}`;
+    const tName = `${noteName(state.ksToRoot)} ${state.ksToMode === 'major' ? 'Major' : 'Minor'}`;
+    $('ks-shift-badge').textContent = `${fName} → ${tName} · ${info.label}`;
+
+    const oldPos = ksFindFret(state.ksFromRoot, 3);
+    const newPos = ksFindFret(state.ksToRoot, oldPos.f + info.diff);
+    let cheat = '';
+    if (state.ksFromMode !== state.ksToMode && ((state.ksFromRoot + 9) % 12 === state.ksToRoot || (state.ksToRoot + 9) % 12 === state.ksFromRoot)) {
+      cheat = `Secret hack: ${tName} uses the EXACT SAME notes as ${fName}—just land on ${noteName(state.ksToRoot)} instead of ${noteName(state.ksFromRoot)}!`;
+    } else if (state.ksBridge === 'half') {
+      cheat = `Easy trick: Play your normal groove in ${fName}, then hit ${noteName((state.ksToRoot + 11) % 12)} (1 fret below ${noteName(state.ksToRoot)}) and slide right into ${noteName(state.ksToRoot)}!`;
+    } else if (state.ksBridge === 'fifth') {
+      cheat = `5→1 Magnet: Hit ${noteName((state.ksToRoot + 7) % 12)} (the 5th of ${tName}) right before the chorus—your ear pulls straight home to ${noteName(state.ksToRoot)}!`;
+    } else {
+      cheat = `Keep your hand shape frozen! Start on ${noteName(state.ksFromRoot)} (fret ${oldPos.f}) and move ${info.label} to ${noteName(state.ksToRoot)} (fret ${newPos.f}).`;
+    }
+    $('ks-cheat-box').textContent = cheat;
+
+    renderKsFretboard();
+    renderKsScaleBridge();
+    renderKsPatterns();
+    renderKsFavs();
+  }
+
+  function renderKsFretboard() {
+    const oldPCs = SCALES[state.ksFromMode].iv.map(v => (state.ksFromRoot + v) % 12);
+    const newPCs = SCALES[state.ksToMode].iv.map(v => (state.ksToRoot + v) % 12);
+    const bridgePCs = ksBridgePCs();
+    const sharedPCs = oldPCs.filter(x => newPCs.includes(x));
+    const disp = $('ks-display').value;
     const tuning = TUNINGS[state.tuning].midi.slice().reverse();
-    const scalePCs = sc.iv.map(v => (root + v) % 12);
-    const activeIv = ov === 'triad' ? [sc.iv[0], sc.iv[2], sc.iv[4]] :
-                     ov === '7th'   ? [sc.iv[0], sc.iv[2], sc.iv[4], sc.iv[6] ?? sc.iv[sc.iv.length - 1]] : sc.iv;
-    const activePCs = activeIv.filter(x => x !== undefined).map(v => (root + v) % 12);
-    const boxStart = scope === 'box' ? Math.max(0, Math.min(10, ((root - TUNINGS[state.tuning].midi[0]) % 12 + 12) % 12 - 1)) : 0;
     const frets = state.leftHanded ? Array.from({ length:16 }, (_, i) => 15 - i) : Array.from({ length:16 }, (_, i) => i);
 
     let html = '<div class="fb-board">';
     tuning.forEach((openMidi, ri) => {
       const gauge = 1.4 + ri * 0.65;
-      const nut = `${noteName(openMidi)}${Math.floor(openMidi/12)-1}`;
-      html += `<div class="fb-row" style="--gauge:${gauge}px;"><span class="fb-nut-lbl">${nut}</span>`;
+      html += `<div class="fb-row" style="--gauge:${gauge}px;"><span class="fb-nut-lbl">${noteName(openMidi)}</span>`;
       frets.forEach(f => {
-        const m = openMidi + f, pc = m % 12, idx = scalePCs.indexOf(pc);
-        const inBox = scope === 'full' || (f >= boxStart && f <= boxStart + 4);
-        const isLive = state.liveMidi === m, isCur = state.scaleCursorMidi === m;
-        const isChord = (ov !== 'scale' && activePCs.includes(pc)) || (state.jamPlaying && state.jamChordPCs.includes(pc));
-        const showInlay = ri === Math.floor(tuning.length / 2) && [3,5,7,9,12,15].includes(f);
+        const m = openMidi + f, pc = m % 12;
+        const isOldHome = pc === state.ksFromRoot, isNewHome = pc === state.ksToRoot;
+        const isBridge = bridgePCs.includes(pc);
+        const isOld = oldPCs.includes(pc), isNew = newPCs.includes(pc);
+        const isShared = sharedPCs.includes(pc) && !isOldHome && !isNewHome;
         let dot = '';
-        if (idx >= 0 || isLive || isCur) {
-          const oct = Math.floor(m / 12) - 1;
-          const txt = disp === 'intervals' ? (idx >= 0 ? sc.labels[idx] : '') :
-                      disp === 'fingers'   ? (f === 0 ? '0' : Math.min(4, Math.max(1, f - boxStart + 1))) :
-                      disp === 'noteoct'   ? `${noteName(m)}${oct}` : noteName(m);
+        if (isOldHome || isNewHome || isBridge || isOld || isNew) {
+          const degIdx = isNew && state.ksMorph >= 50 ? newPCs.indexOf(pc) : oldPCs.indexOf(pc);
+          const lbl = disp === 'frets' ? String(f) :
+                      disp === 'degrees' ? (degIdx >= 0 ? SCALES[state.ksMorph >= 50 ? state.ksToMode : state.ksFromMode].labels[degIdx] : '★') :
+                      disp === 'fingers' ? (f === 0 ? '0' : String(Math.min(4, Math.max(1, (f % 4) || 4)))) : noteName(m);
           const cls = ['note-dot'];
-          if (isCur) cls.push('cursor');
-          if (isLive) cls.push('live');
-          else if (pc === root) cls.push('root');
-          else if (isChord) cls.push('chord');
-          if ((!inBox || (ov !== 'scale' && !activePCs.includes(pc))) && !isLive && !isCur) cls.push('dim');
-          dot = `<span class="${cls.join(' ')}">${txt}</span>`;
+          if (state.ksHighlightMidi === m) cls.push('cursor');
+          if (isNewHome) cls.push('ks-new-home');
+          else if (isOldHome) cls.push('ks-old-home');
+          else if (isBridge && state.ksMorph >= 20 && state.ksMorph <= 85) cls.push('ks-bridge');
+          else if (isShared) cls.push('ks-shared');
+          else if (isNew && state.ksMorph >= 45) cls.push('ks-new');
+          else if (isOld && state.ksMorph <= 65) cls.push('ks-old');
+          else cls.push('dim');
+          dot = `<span class="${cls.join(' ')}"><span>${lbl}</span></span>`;
         }
-        html += `<div class="fb-fret${f === 0 ? ' open' : ''}" data-midi="${m}" data-fret="${f}">${showInlay ? '<span class="fb-inlay"></span>' : ''}${dot}</div>`;
+        html += `<div class="fb-fret${f === 0 ? ' open' : ''}" data-ksmidi="${m}" data-ksf="${f}" data-kss="${tuning.length - 1 - ri}">${dot}</div>`;
       });
       html += '</div>';
     });
     html += '<div class="fb-num-row"><span></span>' + frets.map(f => `<span>${[0,3,5,7,9,12,15].includes(f) ? f : ''}</span>`).join('') + '</div></div>';
-    $('scales-fretboard').innerHTML = html;
-    $('scales-fretboard').querySelectorAll('.fb-fret').forEach(el => el.addEventListener('click', () => {
-      const m = +el.dataset.midi; playBassNote(m, 0.72);
-      const semi = ((m % 12) - root + 12) % 12;
-      const ivNames = ['1 (Root)','b2','2','b3','3','4','b5/TT','5','b6','6','b7','7'];
-      $('scale-pluck-info').textContent = `Plucked: ${noteName(m)}${Math.floor(m/12)-1} · ${midiToFreq(m).toFixed(1)} Hz · Interval: ${ivNames[semi]} (Fret ${el.dataset.fret})`;
+    $('ks-fretboard').innerHTML = html;
+    $('ks-fretboard').querySelectorAll('.fb-fret').forEach(el => el.addEventListener('click', () => {
+      const m = +el.dataset.ksmidi; playBassNote(m, 0.7);
+      if (state.ksQuiz && !state.ksQuiz.done) gradeKsQuiz(m % 12);
     }));
-    $('scale-formula').textContent = `Formula: ${sc.labels.join(' – ')}`;
-    $('scale-chord-badge').textContent = `${noteName(root)}${sc.chord}`;
-    $('scale-notes-text').textContent = scalePCs.map(pc => noteName(pc)).join(' · ');
-    $('scale-tip-text').textContent = sc.tip;
+
+    // Draw curved SVG directional arrow from Old Home -> Bridge -> New Home
+    const svg = $('ks-svg-arrows');
+    const oldEl = $('ks-fretboard').querySelector(`.fb-fret[data-kss="0"][data-ksmidi="${ksFindFret(state.ksFromRoot, 3).m}"]`);
+    const brPC = bridgePCs[0];
+    const brPos = ksFindFret(brPC, ksFindFret(state.ksFromRoot, 3).f + 1);
+    const newPos = ksFindFret(state.ksToRoot, brPos.f + 1);
+    const boxRect = $('ks-fretboard').getBoundingClientRect();
+    if (!boxRect.width) { svg.innerHTML = ''; return; }
+    const cellCenter = (s, f) => {
+      const el = $('ks-fretboard').querySelector(`.fb-fret[data-kss="${s}"][data-ksf="${f}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left - boxRect.left + r.width / 2, y: r.top - boxRect.top + r.height / 2 };
+    };
+    const p1 = cellCenter(ksFindFret(state.ksFromRoot, 3).s, ksFindFret(state.ksFromRoot, 3).f);
+    const p2 = cellCenter(brPos.s, brPos.f);
+    const p3 = cellCenter(newPos.s, newPos.f);
+    if (p1 && p2 && p3 && oldEl !== undefined) {
+      svg.innerHTML = `
+        <defs><marker id="ks-ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#10b981"/></marker></defs>
+        <path class="ks-arrow-path" stroke="#22d3ee" d="M${p1.x},${p1.y} Q${(p1.x+p2.x)/2},${Math.min(p1.y,p2.y)-22} ${p2.x},${p2.y}"/>
+        <path class="ks-arrow-path" stroke="#10b981" marker-end="url(#ks-ah)" d="M${p2.x},${p2.y} Q${(p2.x+p3.x)/2},${Math.min(p2.y,p3.y)-22} ${p3.x},${p3.y}"/>
+      `;
+    } else svg.innerHTML = '';
   }
 
-  // TAB 2: EAR TRAINING STUDIO
-  const EAR_DRILLS = [
-    { id:'intervals', lbl:'Intervals' }, { id:'scales', lbl:'Scales' }, { id:'riff', lbl:'Riff Recall' },
-    { id:'chords', lbl:'Chords' }, { id:'progressions', lbl:'Progressions' }, { id:'slash', lbl:'Slash Chords' },
-    { id:'pocket', lbl:'Pocket Timing' }
-  ];
-  const INTERVALS_ALL = [
-    { s:1, n:'m2', d:'pro' }, { s:2, n:'M2', d:'int' }, { s:3, n:'m3', d:'int' }, { s:4, n:'M3', d:'beg' },
-    { s:5, n:'P4', d:'beg' }, { s:6, n:'TT / b5', d:'pro' }, { s:7, n:'P5', d:'beg' }, { s:8, n:'m6', d:'pro' },
-    { s:9, n:'M6', d:'pro' }, { s:10, n:'m7', d:'int' }, { s:12, n:'Octave', d:'beg' }
-  ];
-  const CHORD_TYPES = [
-    { n:'Major', iv:[0,4,7], d:'beg' }, { n:'Minor', iv:[0,3,7], d:'beg' },
-    { n:'Dom 7', iv:[0,4,7,10], d:'int' }, { n:'Min 7', iv:[0,3,7,10], d:'int' }, { n:'Maj 7', iv:[0,4,7,11], d:'pro' }
-  ];
-  const PROGS = [
-    { n:'I – IV – V', deg:[0,5,7] }, { n:'vi – IV – I – V', deg:[9,5,0,7] },
-    { n:'ii – V – I', deg:[2,7,0] }, { n:'I – V – vi – IV', deg:[0,7,9,5] }
-  ];
+  function renderKsScaleBridge() {
+    const oldPCs = SCALES[state.ksFromMode].iv.map(v => (state.ksFromRoot + v) % 12);
+    const newPCs = SCALES[state.ksToMode].iv.map(v => (state.ksToRoot + v) % 12);
+    const shared = newPCs.filter(x => oldPCs.includes(x));
+    const changed = newPCs.filter(x => !oldPCs.includes(x));
+    $('ks-overlap-badge').textContent = `${shared.length} of 7 overlap · ${changed.length} new`;
 
-  function initEar() {
-    const p = $('ear-drill-pills');
-    p.innerHTML = EAR_DRILLS.map(d => `<button class="pill sm${d.id === state.earDrill ? ' active' : ''}" data-drill="${d.id}">${d.lbl}</button>`).join('');
-    p.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      state.earDrill = b.dataset.drill;
-      p.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
-      newEarQuestion();
-    }));
-    $('ear-mode-btn').addEventListener('click', () => setEarMode('btn'));
-    $('ear-mode-bass').addEventListener('click', () => setEarMode('bass'));
-    $('ear-diff').addEventListener('change', newEarQuestion);
-    $('btn-ear-play').addEventListener('click', playEarQuestion);
-    $('btn-ear-next').addEventListener('click', newEarQuestion);
-    $('btn-ear-reset-stats').addEventListener('click', () => { state.earStats = {}; persist(); renderEarStats(); });
-    updateGoalRing(); newEarQuestion(); renderEarStats();
-  }
-  function setEarMode(m) {
-    state.earMode = m;
-    $('ear-mode-btn').classList.toggle('active', m === 'btn');
-    $('ear-mode-bass').classList.toggle('active', m === 'bass');
-    $('ear-lock-wrap').classList.toggle('hidden', m !== 'bass');
-  }
-  function updateGoalRing() {
-    const pct = Math.min(1, state.dailyCount / 20);
-    $('ear-goal-ring').setAttribute('stroke-dashoffset', String(94.25 * (1 - pct)));
-    $('ear-goal-txt').textContent = `${Math.min(20, state.dailyCount)}/20`;
-    $('ear-streak-txt').textContent = `Streak: ${state.streak} day(s)`;
-  }
-  function bumpDailyGoal() {
-    const t = todayISO();
-    if (state.dailyDate !== t) { state.dailyDate = t; state.dailyCount = 0; state.streak++; }
-    state.dailyCount++; if (state.dailyCount === 20 && state.streak === 0) state.streak = 1;
-    updateGoalRing(); persist();
-  }
-  function pickWeakDrill() {
-    const ranked = EAR_DRILLS.map(d => {
-      const st = state.earStats[d.id]; const acc = st && st.t ? st.c / st.t : 0.5;
-      return { id: d.id, weight: 1.15 - acc };
-    });
-    const sum = ranked.reduce((s, r) => s + r.weight, 0);
-    let r = Math.random() * sum;
-    for (const x of ranked) { r -= x.weight; if (r <= 0) return x.id; }
-    return state.earDrill;
-  }
-  function newEarQuestion() {
-    if ($('ear-weak-mode').checked) {
-      state.earDrill = pickWeakDrill();
-      $('ear-drill-pills').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.drill === state.earDrill));
-    }
-    const diff = $('ear-diff').value, d = state.earDrill;
-    const root = 28 + Math.floor(Math.random() * 14);
-    $('pocket-bpm').classList.toggle('hidden', d !== 'pocket');
-    $('pocket-visual').classList.toggle('hidden', d !== 'pocket');
-    $('ear-mini-fb').innerHTML = '';
-    let q = null;
-    if (d === 'intervals') {
-      const pool = INTERVALS_ALL.filter(x => diff === 'pro' || (diff === 'int' ? x.d !== 'pro' : x.d === 'beg'));
-      const tgt = pool[Math.floor(Math.random() * pool.length)];
-      const desc = diff === 'pro' && Math.random() < 0.4;
-      const n2 = desc ? root - tgt.s : root + tgt.s;
-      q = { drill:d, title: desc ? 'Descending Interval' : 'Identify Interval', desc:`Root ${noteName(root)} → ?`, root, notes:[root, Math.max(23, n2)], targetMidi:[Math.max(23, n2)], answer:tgt.n, opts:pool.map(x => x.n), step:0 };
-    } else if (d === 'scales') {
-      const keys = diff === 'beg' ? ['major','minor','pentMin'] : diff === 'int' ? ['major','minor','dorian','mixo','pentMin','blues'] : Object.keys(SCALES);
-      const pick = keys[Math.floor(Math.random() * keys.length)];
-      q = { drill:d, title:'Identify Scale / Mode', desc:`From ${noteName(root)}`, root, notes:SCALES[pick].iv.map(x => root + x), answer:SCALES[pick].name, opts:keys.slice(0, 6).includes(pick) ? keys.slice(0, 6).map(k => SCALES[k].name) : [SCALES[pick].name, ...keys.slice(0, 5).map(k => SCALES[k].name)] };
-    } else if (d === 'riff') {
-      const pool = [0, 3, 5, 7, 10, 12];
-      const seq = [root, root + pool[1 + Math.floor(Math.random() * 4)], root + pool[Math.floor(Math.random() * 5)]];
-      const lbl = seq.map(m => noteName(m)).join(' → ');
-      const opts = [lbl, [root, root+2, root+7].map(m=>noteName(m)).join(' → '), [root, root+5, root+10].map(m=>noteName(m)).join(' → '), [root, root+4, root+7].map(m=>noteName(m)).join(' → ')].filter((v,i,a)=>a.indexOf(v)===i);
-      q = { drill:d, title:'Riff Recall (3 Notes)', desc:`Starts on ${noteName(root)}`, root, notes:seq, targetMidi:seq, answer:lbl, opts, step:0 };
-    } else if (d === 'chords') {
-      const pool = CHORD_TYPES.filter(x => diff === 'pro' || (diff === 'int' ? x.d !== 'pro' : x.d === 'beg'));
-      const ch = pool[Math.floor(Math.random() * pool.length)];
-      q = { drill:d, title:'Chord Quality', desc:'Listen to the arpeggio.', root, notes:ch.iv.map(x => root + x), answer:ch.n, opts:pool.map(x => x.n) };
-    } else if (d === 'progressions') {
-      const pr = PROGS[Math.floor(Math.random() * PROGS.length)];
-      q = { drill:d, title:'Progression Root Hearing', desc:`Key of ${noteName(root)}`, root, notes:pr.deg.map(x => root + x), targetMidi:pr.deg.map(x => root + x), answer:pr.n, opts:PROGS.map(x => x.n), step:0 };
-    } else if (d === 'slash') {
-      const invs = [{ n:'Root Pos (1)', off:0 }, { n:'1st Inv (3rd in bass)', off:4 }, { n:'2nd Inv (5th in bass)', off:7 }];
-      const pick = invs[Math.floor(Math.random() * invs.length)];
-      q = { drill:d, title:'Slash-Chord / Inversion', desc:`${noteName(root)} major over ?`, root, notes:[Math.max(23, root - 12 + pick.off), root, root+4, root+7], answer:pick.n, opts:invs.map(x => x.n) };
-    } else {
-      q = { drill:'pocket', title:'Multi-Round Pocket Grader', desc:'4-beat count-in, then hit all 4 target beats!', root, notes:[root], answer:'Pocket', opts:['Tap Beat Hit'], targetTimes:[], hits:[] };
-      $('pocket-strip').querySelectorAll('.pocket-dot').forEach(el => el.remove());
-    }
-    state.earQ = q;
-    $('ear-prompt-title').textContent = q.title;
-    $('ear-prompt-desc').textContent = q.desc;
-    $('ear-feedback').textContent = '';
-    $('ear-proof').textContent = '';
-    $('ear-answers').innerHTML = q.opts.map(o => `<button class="sm" data-ans="${o.replace(/"/g,'&quot;')}">${o}</button>`).join('');
-    $('ear-answers').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      if (q.drill === 'pocket') { checkPocketHit(); return; }
-      gradeEar(b.dataset.ans);
+    $('ks-old-chips').innerHTML = oldPCs.map((pc, i) => `<button class="ks-chip${i===0?' old-root':shared.includes(pc)?' is-shared':''}" data-kspc="${pc}">${noteName(pc)}<small>${i+1}</small></button>`).join('');
+    $('ks-new-chips').innerHTML = newPCs.map((pc, i) => `<button class="ks-chip${i===0?' new-root':changed.includes(pc)?' is-new':shared.includes(pc)?' is-shared':''}" data-kspc="${pc}">${noteName(pc)}<small>${changed.includes(pc)?'NEW':i+1}</small></button>`).join('');
+    [$('ks-old-chips'), $('ks-new-chips')].forEach(c => c.querySelectorAll('button').forEach(b => b.addEventListener('click', () => playBassNote(28 + ((+b.dataset.kspc - 4 + 12) % 12), 0.55))));
+
+    const oldPos = ksFindFret(state.ksFromRoot, 3);
+    const grPos = ksFindFret((state.ksFromRoot + 7) % 12, oldPos.f);
+    const brPos = ksFindFret(ksBridgePCs()[0], grPos.f);
+    const newPos = ksFindFret(state.ksToRoot, brPos.f);
+    const tiles = [
+      { cls:'', step:'1. Old Home', note:noteName(state.ksFromRoot), pos:`Str ${oldPos.s+1} · F${oldPos.f}`, m:oldPos.m },
+      { cls:'', step:'2. Groove Note (5th)', note:noteName((state.ksFromRoot+7)%12), pos:`Str ${grPos.s+1} · F${grPos.f}`, m:grPos.m },
+      { cls:'bridge', step:'3. Bridge ★', note:noteName(ksBridgePCs()[0]), pos:`Str ${brPos.s+1} · F${brPos.f}`, m:brPos.m },
+      { cls:'new-home', step:'4. New Home!', note:noteName(state.ksToRoot), pos:`Str ${newPos.s+1} · F${newPos.f}`, m:newPos.m }
+    ];
+    $('ks-roadmap').innerHTML = tiles.map((t, i) => `<div class="ks-road-tile ${t.cls}" data-rtm="${t.m}" data-rti="${i}"><span class="muted">${t.step}</span><strong style="font-size:16px;">${t.note}</strong><span class="badge">${t.pos}</span></div>`).join('');
+    $('ks-roadmap').querySelectorAll('.ks-road-tile').forEach(el => el.addEventListener('click', () => {
+      const m = +el.dataset.rtm; state.ksHighlightMidi = m; playBassNote(m, 0.65); renderKsFretboard();
+      setTimeout(() => { state.ksHighlightMidi = null; renderKsFretboard(); }, 600);
     }));
   }
 
-  function playEarQuestion() {
-    const q = state.earQ; if (!q) return;
+  function playKsScale(root, mode) {
     const c = ensureAudio(); if (!c) return;
-    if (q.drill === 'pocket') {
-      const bpm = +$('pocket-bpm').value, spb = 60 / bpm, t0 = c.currentTime + 0.08;
-      q.targetTimes = [4,5,6,7].map(i => t0 + i * spb); q.hits = [];
-      $('pocket-strip').querySelectorAll('.pocket-dot').forEach(el => el.remove());
-      for (let i = 0; i < 8; i++) playDrum(i < 4 ? (i === 0 ? 'accent' : 'click') : 'kick', t0 + i * spb);
-      $('ear-feedback').textContent = 'Count-in 1-2-3-4… then hit beats 5-6-7-8!';
-      return;
-    }
-    if (q.drill === 'slash') {
-      const t0 = c.currentTime + 0.05;
-      q.notes.forEach((m, i) => playBassNote(m, i === 0 ? 1.1 : 0.85, t0 + (i === 0 ? 0 : 0.03), i === 0 ? 0.9 : 0.45));
-      return;
-    }
-    q.notes.forEach((m, i) => playBassNote(m, 0.52, c.currentTime + i * (q.drill === 'progressions' ? 0.58 : 0.4)));
+    const base = TUNINGS[state.tuning].midi[0] + ((root - TUNINGS[state.tuning].midi[0]) % 12 + 12) % 12;
+    SCALES[mode].iv.concat([12]).forEach((iv, i) => playBassNote(base + iv, 0.38, c.currentTime + i * 0.3));
   }
-  function checkPocketHit() {
-    const q = state.earQ; if (!q || !ctx || !q.targetTimes || !q.targetTimes.length) { toast('Press Play first'); return; }
-    const idx = q.hits.length; if (idx >= q.targetTimes.length) return;
-    const diffMs = Math.round((ctx.currentTime - q.targetTimes[idx]) * 1000) + (+$('rig-latency').value || 0);
-    q.hits.push(diffMs);
-    const dot = document.createElement('div'); dot.className = 'pocket-dot';
-    const pct = Math.max(4, Math.min(96, 50 + (diffMs / 100) * 50));
-    dot.style.left = pct + '%'; dot.style.background = Math.abs(diffMs) <= 30 ? 'var(--ok)' : 'var(--brand-400)';
-    $('pocket-strip').appendChild(dot);
-    if (q.hits.length >= 4) {
-      const avg = Math.round(q.hits.reduce((s, v) => s + Math.abs(v), 0) / 4);
-      const rating = avg <= 28 ? 'Tight Pro Pocket!' : avg <= 50 ? 'Solid Groove' : 'Keep locking to the kick';
-      $('ear-feedback').textContent = `Avg drift: ±${avg} ms — ${rating}`;
-      $('ear-feedback').style.color = avg <= 35 ? 'var(--ok)' : 'var(--warn)';
-      recordEarStat('pocket', avg <= 45); bumpDailyGoal();
-    } else $('ear-feedback').textContent = `Hit ${q.hits.length}/4: ${diffMs >= 0 ? '+' : ''}${diffMs} ms`;
-  }
-  function handleBassAnswer(midi) {
-    const q = state.earQ; if (!q || q.done) return;
-    if (q.drill === 'pocket') { checkPocketHit(); return; }
-    if (q.targetMidi) {
-      const exp = q.targetMidi[q.step || 0];
-      if ((midi % 12) === (exp % 12)) {
-        q.step = (q.step || 0) + 1;
-        if (q.step >= q.targetMidi.length) gradeEar(q.answer);
-        else toast(`Locked ${q.step}/${q.targetMidi.length}`);
-      } else { $('ear-feedback').textContent = `Heard ${noteName(midi)} — try again`; $('ear-feedback').style.color = 'var(--warn)'; }
-    }
-  }
-  function renderMiniProof(root, notes) {
-    const pcSet = new Set(notes.map(m => m % 12));
-    const strs = [43, 38, 33, 28];
-    let html = '<div class="fb-board mini">';
-    strs.forEach(o => {
-      html += `<div class="fb-row"><span class="fb-nut-lbl">${noteName(o)}</span>`;
-      for (let f = 0; f <= 11; f++) {
-        const m = o + f, pc = m % 12;
-        const dot = pcSet.has(pc) ? `<span class="note-dot ${pc === (root % 12) ? 'root' : 'chord'}">${noteName(m)}</span>` : '';
-        html += `<div class="fb-fret${f === 0 ? ' open' : ''}">${dot}</div>`;
-      }
-      html += '</div>';
+  function playKsScaleShift(rate = 1) {
+    const c = ensureAudio(); if (!c) return;
+    const tiles = Array.from($('ks-roadmap').querySelectorAll('.ks-road-tile'));
+    const sp = 0.55 / rate;
+    tiles.forEach((el, i) => {
+      const m = +el.dataset.rtm;
+      playBassNote(m, sp * 0.9, c.currentTime + i * sp);
+      setTimeout(() => {
+        tiles.forEach(x => x.classList.remove('active')); el.classList.add('active');
+        state.ksHighlightMidi = m; renderKsFretboard();
+      }, i * sp * 1000);
     });
-    html += '</div>';
-    $('ear-mini-fb').innerHTML = html;
-  }
-  function gradeEar(choice) {
-    const q = state.earQ; if (!q || q.done) return;
-    q.done = true; const ok = choice === q.answer;
-    state.earTotal++; if (ok) state.earRight++;
-    recordEarStat(q.drill, ok); bumpDailyGoal();
-    $('ear-score').textContent = `${state.earRight} / ${state.earTotal}`;
-    $('ear-feedback').textContent = ok ? `Correct! ${q.answer}` : `Missed — Answer: ${q.answer}`;
-    $('ear-feedback').style.color = ok ? 'var(--ok)' : 'var(--danger)';
-    $('ear-proof').textContent = `Notes: ${q.notes.map(m => noteName(m)).join(' – ')}`;
-    renderMiniProof(q.root, q.notes);
-    if (ok && $('ear-auto-adv').checked) setTimeout(() => { if (state.earQ === q) newEarQuestion(); }, 1300);
-  }
-  function recordEarStat(key, ok) {
-    if (!state.earStats[key]) state.earStats[key] = { c:0, t:0 };
-    state.earStats[key].t++; if (ok) state.earStats[key].c++;
-    persist(); renderEarStats();
-  }
-  function renderEarStats() {
-    let weakName = '--', weakAcc = 2;
-    $('ear-stats-list').innerHTML = EAR_DRILLS.map(d => {
-      const st = state.earStats[d.id] || { c:0, t:0 };
-      const pct = st.t ? Math.round((st.c / st.t) * 100) : 0;
-      if (st.t > 0 && st.c / st.t < weakAcc) { weakAcc = st.c / st.t; weakName = `${d.lbl} (${pct}%)`; }
-      return `<div><div class="row" style="justify-content:space-between;"><span>${d.lbl}</span><span class="muted">${st.c}/${st.t} (${pct}%)</span></div><div class="stat-bar"><div style="width:${pct}%"></div></div></div>`;
-    }).join('');
-    $('ear-weakest-badge').textContent = weakName === '--' ? 'No misses yet' : `Focus: ${weakName}`;
+    setTimeout(() => { tiles.forEach(x => x.classList.remove('active')); state.ksHighlightMidi = null; renderKsFretboard(); }, tiles.length * sp * 1000 + 200);
   }
 
-  // TAB 3: TUNER & INTONATION LAB
-  let intoOpenCents = null, into12Cents = null;
-  function initTuner() {
-    $('btn-tuner-start').addEventListener('click', connectRig);
-    $('tuner-a4').value = state.a4; $('tuner-a4-val').textContent = state.a4;
-    $('tuner-a4').addEventListener('input', e => { state.a4 = +e.target.value; $('tuner-a4-val').textContent = state.a4; persist(); renderTunerPegs(); });
-    $('tuner-drone').addEventListener('change', e => { if (!e.target.checked) stopDrone(); });
-    $('btn-drone-stop').addEventListener('click', stopDrone);
-    $('btn-into-open').addEventListener('click', () => { intoOpenCents = lastCents; updateIntonation(); });
-    $('btn-into-12').addEventListener('click', () => { into12Cents = lastCents; updateIntonation(); });
-    $('btn-into-clr').addEventListener('click', () => { intoOpenCents = into12Cents = null; $('into-result').textContent = 'Cleared. Capture open string first.'; });
-    renderTunerPegs(); drawRibbon(null);
-  }
-  function updateIntonation() {
-    if (intoOpenCents === null) { $('into-result').textContent = `Open captured: -- | 12th: ${into12Cents}¢`; return; }
-    if (into12Cents === null) { $('into-result').textContent = `Open captured (${intoOpenCents}¢). Now fret the 12th fret & capture!`; return; }
-    const diff = into12Cents - intoOpenCents;
-    if (Math.abs(diff) <= 2) $('into-result').textContent = `Intonation Locked ✓ (Diff: ${diff >= 0 ? '+' : ''}${diff}¢)`;
-    else if (diff > 2) $('into-result').textContent = `Fretted 12th is +${diff}¢ SHARP → Saddle too far forward. Move saddle BACK (away from neck).`;
-    else $('into-result').textContent = `Fretted 12th is ${diff}¢ FLAT → Move saddle FORWARD (toward neck).`;
-  }
-  function renderTunerPegs() {
-    $('tuner-pegs').innerHTML = TUNINGS[state.tuning].midi.map(m => `<button class="peg-btn" data-midi="${m}"><strong>${noteName(m)}${Math.floor(m/12)-1}</strong><span class="muted">${midiToFreq(m).toFixed(1)} Hz</span></button>`).join('');
-    $('tuner-pegs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      const m = +b.dataset.midi;
-      if ($('tuner-drone').checked) startDrone(m, false); else playBassNote(m, 1.3);
-    }));
-  }
-  function startDrone(midi, addFifth) {
-    stopDrone(); const c = ensureAudio(); if (!c || state.muted) return;
-    const o1 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-    o1.type = 'sawtooth'; o1.frequency.value = midiToFreq(midi);
-    f.type = 'lowpass'; f.frequency.value = midiToFreq(midi) * 3.2; g.gain.value = 0.2;
-    o1.connect(f); f.connect(g); g.connect(masterGain); o1.start();
-    const oscs = [o1];
-    if (addFifth) {
-      const o2 = c.createOscillator(); o2.type = 'triangle'; o2.frequency.value = midiToFreq(midi + 7);
-      o2.connect(f); o2.start(); oscs.push(o2);
-    }
-    state.droneOsc = oscs;
-    $('btn-drone-stop').classList.remove('hidden');
-  }
-  function stopDrone() {
-    if (state.droneOsc) { state.droneOsc.forEach(o => { try { o.stop(); } catch {} }); state.droneOsc = null; }
-    $('btn-drone-stop').classList.add('hidden');
+  function getKsPatternNotes(pat) {
+    return pat.steps.map(st => {
+      const base = st.t === 'new' || st.newRel ? state.ksToRoot : st.t === 'bridge' ? state.ksToRoot : state.ksFromRoot;
+      const pc = (base + st.iv + 24) % 12;
+      const pos = ksFindFret(pc, 3);
+      return { ...st, pc, ...pos };
+    });
   }
 
-  // TAB 4: PATTERNS & GROOVE TRAINER (Sample-accurate lookahead + TAB strip)
-  let patTimer = null, patNext = 0, patStep = 0;
-  function allPatterns() { return [...FACTORY_PATTERNS, ...state.customPatterns]; }
-  function initPatterns() {
-    const cats = ['All','Rock','Funk','Blues','Motown','Jazz','Slap','Latin/World','Metal','OPM/Pop'];
-    $('pat-cats').innerHTML = cats.map(c => `<button class="pill sm${c === 'All' ? ' active' : ''}" data-cat="${c}">${c}</button>`).join('');
-    $('pat-cats').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      state.patCat = b.dataset.cat;
-      $('pat-cats').querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
-      renderPatternsList();
-    }));
-    $('pat-swing').addEventListener('input', e => $('pat-swing-v').textContent = e.target.value + '%');
-    $('btn-pat-play').addEventListener('click', togglePatternLoop);
-    $('btn-pat-done').addEventListener('click', () => {
-      const i = state.learnedPatterns.indexOf(state.activePatternId);
-      if (i >= 0) state.learnedPatterns.splice(i, 1); else state.learnedPatterns.push(state.activePatternId);
-      persist(); renderPatternsList(); renderActivePattern();
-    });
-    $('btn-pat-del').addEventListener('click', () => {
-      state.customPatterns = state.customPatterns.filter(p => p.id !== state.activePatternId);
-      state.activePatternId = 'p1'; persist(); renderPatternsList(); renderActivePattern();
-    });
-    $('btn-pat-dup').addEventListener('click', () => {
-      const p = allPatterns().find(x => x.id === state.activePatternId); if (!p) return;
-      const copy = { ...p, id:'custom_' + Date.now(), title:p.title + ' (Copy)', steps:p.steps.map(s => ({ ...s })) };
-      state.customPatterns.push(copy); state.activePatternId = copy.id; persist(); renderPatternsList(); renderActivePattern(); toast('Duplicated pattern');
-    });
-    $('btn-pat-edit').addEventListener('click', () => {
-      const p = state.customPatterns.find(x => x.id === state.activePatternId); if (p) openPatternEditor(p);
-    });
-    $('btn-pat-quiz').addEventListener('click', () => {
-      const list = allPatterns(); const pick = list[Math.floor(Math.random() * list.length)];
-      state.activePatternId = pick.id; renderPatternsList(); renderActivePattern();
-      $('pat-quiz-msg').textContent = `Quiz: Play "${pick.title}" cleanly at ${pick.bpm} BPM!`;
-    });
-    $('btn-new-pattern').addEventListener('click', () => openPatternEditor(null));
-    $('pe-len').addEventListener('change', () => buildEditorRows(+$('pe-len').value, null));
-    $('btn-pe-save').addEventListener('click', saveCustomPattern);
-    renderPatternsList(); renderActivePattern();
-  }
-  function renderPatternsList() {
-    const list = allPatterns().filter(p => state.patCat === 'All' || p.cat === state.patCat);
-    $('pat-progress').textContent = `${state.learnedPatterns.length} learned`;
-    $('pat-list').innerHTML = list.map(p => {
-      const ok = state.learnedPatterns.includes(p.id) ? ' ✓' : '';
-      return `<button class="sm${p.id === state.activePatternId ? ' active' : ''}" data-pid="${p.id}" style="justify-content:space-between;"><span>${p.title}${ok}</span><span class="badge">${p.steps.length}st · ${p.bpm}</span></button>`;
-    }).join('');
-    $('pat-list').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      state.activePatternId = b.dataset.pid; renderPatternsList(); renderActivePattern();
-    }));
-  }
-  function renderActivePattern() {
-    const p = allPatterns().find(x => x.id === state.activePatternId) || FACTORY_PATTERNS[0];
-    $('pat-active-title').textContent = p.title;
-    $('pat-active-meta').textContent = `${p.cat} · ${p.steps.length} steps`;
-    $('pat-desc').textContent = p.desc || 'Custom bass pattern';
-    $('pat-bpm').value = p.bpm;
-    const isCustom = String(p.id).startsWith('custom_');
-    $('btn-pat-done').textContent = state.learnedPatterns.includes(p.id) ? 'Unmark' : 'Mark Learned';
-    $('btn-pat-del').classList.toggle('hidden', !isCustom);
-    $('btn-pat-edit').classList.toggle('hidden', !isCustom);
-    const open = TUNINGS[state.tuning].midi;
-    $('pat-grid').innerHTML = p.steps.map((st, i) => {
-      const txt = st.f < 0 ? '—' : `${noteName((open[st.s] || open[0]) + st.f)} <span class="muted">f${st.f}</span>`;
-      return `<div class="step-cell" data-step="${i}"><span class="muted">${i+1}</span><strong>${txt}</strong>${st.a ? `<span class="art-tag">${st.a}</span>` : ''}</div>`;
-    }).join('');
-    // Visual TAB strip
+  function renderKsPatterns() {
+    const list = KS_PATTERNS.filter(p => state.ksPatFilter === 'all' || p.mode === state.ksPatFilter);
+    if (!list.find(p => p.id === state.ksPatId)) state.ksPatId = list[0].id;
+    $('ks-pat-list').innerHTML = list.map(p => `<button class="sm${p.id === state.ksPatId ? ' active' : ''}" data-kpid="${p.id}">${p.name} <span class="badge">${p.mode.toUpperCase()}</span></button>`).join('');
+    $('ks-pat-list').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.ksPatId = b.dataset.kpid; renderKsPatterns(); }));
+
+    const pat = KS_PATTERNS.find(p => p.id === state.ksPatId) || KS_PATTERNS[0];
+    $('ks-pat-desc').textContent = pat.desc;
+    const notes = getKsPatternNotes(pat);
+    $('ks-beat-grid').innerHTML = notes.map((n, i) => `
+      <div class="ks-beat${n.t==='bridge'?' bridge':n.t==='new'?' newkey':''}" data-ksb="${i}">
+        <span class="muted">${i < 4 ? 'B1.' + (i+1) : 'B2.' + (i-3)}</span>
+        <strong>${noteName(n.pc)}</strong>
+        ${n.a ? `<span class="art-tag">${n.a}</span>` : `<span class="muted">f${n.f}</span>`}
+      </div>`).join('');
+
     const strs = TUNINGS[state.tuning].midi.slice().reverse();
-    $('pat-tab-strip').innerHTML = strs.map((om, revIdx) => {
+    $('ks-tab-strip').innerHTML = strs.map((om, revIdx) => {
       const sIdx = strs.length - 1 - revIdx;
-      const cells = p.steps.map((st, i) => {
-        const hit = st.s === sIdx && st.f >= 0;
-        const val = hit ? `${st.f}${st.a || ''}` : '—';
-        return `<span class="tab-cell" data-ts="${i}">${val}</span>`;
+      const cells = notes.map((n, i) => {
+        const hit = n.s === sIdx;
+        return `<span class="tab-cell${hit && i===4 ? ' ks-land' : ''}" data-kst="${i}">${hit ? n.f + (n.a || '') : '—'}</span>`;
       }).join('');
       return `<div class="tab-line"><span class="tab-lbl">${noteName(om)}</span>${cells}</div>`;
     }).join('');
   }
-  function gradePatternStep(midi) {
-    const p = allPatterns().find(x => x.id === state.activePatternId); if (!p) return;
-    const cur = (patStep - 1 + p.steps.length) % p.steps.length;
-    const st = p.steps[cur]; if (st.f < 0) return;
-    const open = TUNINGS[state.tuning].midi;
-    const expect = (open[st.s] || open[0]) + st.f;
-    const el = $('pat-grid').querySelector(`[data-step="${cur}"]`);
-    if (el) el.classList.add((midi % 12) === (expect % 12) ? 'hit-ok' : 'hit-warn');
-  }
-  function togglePatternLoop() {
-    if (patTimer) { clearInterval(patTimer); patTimer = null; $('btn-pat-play').textContent = 'Play Loop'; return; }
+
+  function toggleKsPatternPlay() {
+    if (ksPatTimer) {
+      clearInterval(ksPatTimer); ksPatTimer = null; ksClimb = false;
+      $('btn-ks-pat-play').textContent = 'Play Transition';
+      $('btn-ks-pat-climb').textContent = 'Climb All 12 Keys!';
+      $('ks-climb-banner').classList.add('hidden');
+      return;
+    }
     const c = ensureAudio(); if (!c) return;
-    const p = allPatterns().find(x => x.id === state.activePatternId); if (!p) return;
-    patStep = 0; patNext = c.currentTime + 0.05; $('btn-pat-play').textContent = 'Stop';
-    patTimer = setInterval(() => {
-      const bpm = Math.max(50, Math.min(180, +$('pat-bpm').value || p.bpm));
-      const baseDur = p.steps.length === 16 ? (15 / bpm) : (30 / bpm);
-      const swing = (+$('pat-swing').value / 100) * baseDur * 0.45;
-      while (patNext < c.currentTime + 0.12) {
-        const i = patStep % p.steps.length;
-        const st = p.steps[i], open = TUNINGS[state.tuning].midi;
-        const dur = i % 2 === 0 ? baseDur + swing : Math.max(0.05, baseDur - swing);
-        if (st.f >= 0 && st.a !== '×') playBassNote((open[st.s] || open[0]) + st.f, dur * 0.9, patNext);
-        else if (st.a === '×') playDrum('click', patNext);
-        if ($('pat-drums').checked) {
-          const is16 = p.steps.length === 16;
-          if (i === 0 || (is16 ? i === 8 : i === 4)) playDrum('kick', patNext);
-          if (is16 ? (i === 4 || i === 12) : (i === 2 || i === 6)) playDrum('snare', patNext);
-          playDrum('hat', patNext);
-        }
-        const uiStep = i;
+    ksPatStep = 0; ksPatNext = c.currentTime + 0.05;
+    $('btn-ks-pat-play').textContent = 'Stop';
+    ksPatTimer = setInterval(() => {
+      const pat = KS_PATTERNS.find(p => p.id === state.ksPatId) || KS_PATTERNS[0];
+      const notes = getKsPatternNotes(pat);
+      const bpm = Math.max(55, Math.min(160, +$('ks-pat-bpm').value || 96)) * (ksSlow ? 0.7 : 1);
+      const dur = 60 / bpm;
+      while (ksPatNext < c.currentTime + 0.12) {
+        const i = ksPatStep % 8, n = notes[i];
+        if (n.a !== '×') playBassNote(n.m, dur * 0.85, ksPatNext, i === 4 ? 0.92 : 0.72);
+        else playDrum('click', ksPatNext);
+        if (i === 0 || i === 4) playDrum('kick', ksPatNext);
+        if (i === 2 || i === 6) playDrum('snare', ksPatNext);
+        playDrum('hat', ksPatNext);
+        const ui = i;
         setTimeout(() => {
-          $('pat-grid').querySelectorAll('.step-cell').forEach((el, idx) => el.classList.toggle('playing', idx === uiStep));
-          $('pat-tab-strip').querySelectorAll('.tab-cell').forEach(el => el.classList.toggle('on', +el.dataset.ts === uiStep));
-        }, Math.max(0, (patNext - c.currentTime) * 1000));
-        patStep++; patNext += dur;
+          $('ks-beat-grid').querySelectorAll('.ks-beat').forEach((el, idx) => el.classList.toggle('playing', idx === ui));
+          $('ks-tab-strip').querySelectorAll('.tab-cell').forEach(el => el.classList.toggle('on', +el.dataset.kst === ui));
+          if (ksClimb && ui === 3) {
+            $('ks-climb-banner').textContent = `GET READY → NEXT KEY: ${noteName((state.ksToRoot + 1) % 12)}!`;
+            $('ks-climb-banner').classList.remove('hidden');
+          }
+        }, Math.max(0, (ksPatNext - c.currentTime) * 1000));
+        ksPatStep++;
+        if (ksPatStep >= 8) {
+          if (ksClimb) {
+            state.ksFromRoot = state.ksToRoot;
+            state.ksToRoot = (state.ksToRoot + 1) % 12;
+            setTimeout(() => { renderKeyShift(); $('ks-climb-banner').classList.add('hidden'); }, Math.max(0, (ksPatNext - c.currentTime) * 1000));
+            ksPatStep = 0;
+          } else if (!ksLoop) {
+            setTimeout(() => { if (ksPatTimer) toggleKsPatternPlay(); }, Math.max(80, (ksPatNext - c.currentTime) * 1000 + dur * 800));
+            clearInterval(ksPatTimer); ksPatTimer = null;
+            return;
+          } else ksPatStep = 0;
+        }
+        ksPatNext += dur;
       }
     }, 25);
   }
-  function buildEditorRows(len, existing) {
-    $('pe-steps').innerHTML = Array.from({ length: len }, (_, i) => {
-      const s = existing && existing[i] ? existing[i] : { s:0, f: i % 2 === 0 ? 3 : -1, a:'' };
-      return `<div class="row">
-        <span class="muted" style="width:20px;">${i+1}</span>
-        <select class="pe-s"><option value="0"${s.s===0?' selected':''}>Low E/B</option><option value="1"${s.s===1?' selected':''}>A/E</option><option value="2"${s.s===2?' selected':''}>D/A</option><option value="3"${s.s===3?' selected':''}>G/D</option></select>
-        <input type="number" class="pe-f" min="-1" max="15" value="${s.f}" style="width:52px;">
-        <select class="pe-a">${['','T','P','×','h','p','/'].map(a => `<option value="${a}"${s.a===a?' selected':''}>${a || '-'}</option>`).join('')}</select>
-      </div>`;
-    }).join('');
-  }
-  function openPatternEditor(pat) {
-    state.editingPatternId = pat ? pat.id : null;
-    $('pe-heading').textContent = pat ? 'Edit Custom Pattern' : 'New Custom Pattern';
-    $('pe-title').value = pat ? pat.title : '';
-    $('pe-bpm').value = pat ? pat.bpm : 100;
-    $('pe-cat').value = pat ? pat.cat : 'Funk';
-    $('pe-desc').value = pat ? (pat.desc || '') : '';
-    $('pe-len').value = pat ? String(pat.steps.length) : '8';
-    buildEditorRows(pat ? pat.steps.length : 8, pat ? pat.steps : null);
-    $('modal-pattern-editor').classList.remove('hidden');
-  }
-  function saveCustomPattern() {
-    const title = $('pe-title').value.trim() || 'Custom Groove';
-    const steps = Array.from($('pe-steps').querySelectorAll('.row')).map(r => ({
-      s: +r.querySelector('.pe-s').value, f: +r.querySelector('.pe-f').value, a: r.querySelector('.pe-a').value
-    }));
-    if (state.editingPatternId) {
-      const idx = state.customPatterns.findIndex(x => x.id === state.editingPatternId);
-      if (idx >= 0) state.customPatterns[idx] = { ...state.customPatterns[idx], title, cat:$('pe-cat').value, bpm:+$('pe-bpm').value||100, desc:$('pe-desc').value, steps };
-    } else {
-      const np = { id:'custom_' + Date.now(), title, cat:$('pe-cat').value, bpm:+$('pe-bpm').value||100, desc:$('pe-desc').value, steps };
-      state.customPatterns.push(np); state.activePatternId = np.id;
-    }
-    persist(); renderPatternsList(); renderActivePattern();
-    $('modal-pattern-editor').classList.add('hidden');
-    toast('Pattern saved');
-  }
 
-  // TAB 5: M-VAVE TANK-B (Draggable SVG Rotary Knobs, A/B Compare, In-Place Updates)
-  let midiOut = null;
-  function initTankB() {
-    $('tb-mode-btn').addEventListener('click', () => {
-      state.tbMode = state.tbMode === 'PRESET' ? 'LIVE' : 'PRESET';
-      $('tb-mode-btn').textContent = state.tbMode; toast(`TANK-B: ${state.tbMode}`);
-    });
-    $('tb-ab-snap').addEventListener('click', () => {
-      state.tbSnapA = { ...state.tankBPresets[state.tbSlot] }; state.tbCompareMode = 'A';
-      toast(`Captured A snapshot for ${state.tbSlot}`);
-    });
-    $('tb-ab-flip').addEventListener('click', () => {
-      if (!state.tbSnapA) { toast('Tap "Snap A" first'); return; }
-      const cur = { ...state.tankBPresets[state.tbSlot] };
-      state.tankBPresets[state.tbSlot] = { ...state.tbSnapA };
-      state.tbSnapA = cur;
-      state.tbCompareMode = state.tbCompareMode === 'A' ? 'B' : 'A';
-      $('tb-ab-flip').textContent = state.tbCompareMode === 'A' ? 'A ↔ B (A)' : 'A ↔ B (B*)';
-      persist(); renderTankB();
-    });
-    $('tb-bank-prev').addEventListener('click', () => shiftTankBank(-1));
-    $('tb-bank-next').addEventListener('click', () => shiftTankBank(1));
-    $('tb-notes').addEventListener('input', e => { state.tankBPresets[state.tbSlot].notes = e.target.value; persist(); });
-    $('tb-led-color').addEventListener('input', e => {
-      state.tankBPresets[state.tbSlot].color = e.target.value; persist();
-      $('tb-switches').querySelectorAll('.tb-fs').forEach(el => el.style.setProperty('--fs-color', e.target.value));
-      renderTankBSlots();
-    });
-    $('btn-tb-audition').addEventListener('click', auditionTankB);
-    $('btn-tb-riff').addEventListener('click', () => {
-      const c = ensureAudio(); if (!c) return;
-      [28,28,31,33,35,33,31,28].forEach((m, i) => playBassNote(m, 0.25, c.currentTime + i * 0.2));
-    });
-    $('btn-tb-guide').addEventListener('click', openTankBGuide);
-    $('btn-tb-copy-txt').addEventListener('click', () => {
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText($('tb-guide-text').textContent).then(() => toast('Recipe copied')).catch(() => toast('Copy unavailable'));
-    });
-    $('btn-tb-dl-txt').addEventListener('click', () => downloadBlob($('tb-guide-text').textContent, `tankb-${state.tbSlot}.txt`, 'text/plain'));
-    $('btn-tb-dl-json').addEventListener('click', () => downloadBlob(JSON.stringify(state.tankBPresets[state.tbSlot], null, 2), `tankb-${state.tbSlot}.json`, 'application/json'));
-    $('btn-tb-print').addEventListener('click', () => window.print());
-    $('btn-tb-midi').addEventListener('click', enableTankBMidi);
-    $('btn-tb-rename').addEventListener('click', () => {
-      const n = window.prompt('Preset name:', state.tankBPresets[state.tbSlot].name);
-      if (n !== null && n.trim()) { state.tankBPresets[state.tbSlot].name = n.trim(); persist(); renderTankB(); }
-    });
-    $('btn-tb-copy').addEventListener('click', () => { state.tbClipboard = { ...state.tankBPresets[state.tbSlot] }; toast(`Copied ${state.tbSlot}`); });
-    $('btn-tb-paste').addEventListener('click', () => {
-      if (!state.tbClipboard) { toast('Nothing copied'); return; }
-      state.tankBPresets[state.tbSlot] = { ...state.tbClipboard }; persist(); renderTankB(); toast(`Pasted into ${state.tbSlot}`);
-    });
-    $('btn-tb-reset').addEventListener('click', () => {
-      state.tankBPresets[state.tbSlot] = { ...createFactoryTankBPresets()[state.tbSlot] }; persist(); renderTankB(); toast(`Reset ${state.tbSlot}`);
-    });
-    $('btn-tb-reset-all').addEventListener('click', () => {
-      if (!state.resetAllArmed) {
-        state.resetAllArmed = true; $('btn-tb-reset-all').textContent = 'Confirm Reset All';
-        setTimeout(() => { state.resetAllArmed = false; $('btn-tb-reset-all').textContent = 'Reset All'; }, 3500);
-        return;
+  function renderKsFavs() {
+    $('ks-fav-list').innerHTML = state.favoriteKeyShifts.map((f, i) => `
+      <button class="sm" data-ksfav="${i}">${f.label} <span data-ksfdel="${i}" style="color:var(--danger);margin-left:3px;">×</span></button>`).join('');
+    $('ks-fav-list').querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
+      if (e.target.dataset.ksfdel !== undefined) {
+        state.favoriteKeyShifts.splice(+e.target.dataset.ksfdel, 1); persist(); renderKsFavs(); return;
       }
-      state.resetAllArmed = false; $('btn-tb-reset-all').textContent = 'Reset All';
-      state.tankBPresets = createFactoryTankBPresets(); persist(); renderTankB(); toast('All 36 TANK-B slots reset to factory');
-    });
-    $('btn-tb-export-all').addEventListener('click', () => {
-      const lines = SLOT_IDS.map(id => {
-        const p = state.tankBPresets[id];
-        return `${id} | ${p.name} (${p.genre}) | Amp:${TB_AMPS[p.ampType-1]} | Cab:${TB_CABS[p.irCab]} | Notes: ${p.notes || '-'}`;
-      }).join('\n');
-      downloadBlob(`BASSLAB NI ORHEM — ALL 36 TANK-B SLOTS\n${'='.repeat(45)}\n${lines}`, 'tankb-all-36-gig-sheet.txt', 'text/plain');
-    });
-    $('tb-search').addEventListener('input', renderTankBSlots);
-    $('tb-genre').addEventListener('change', renderTankBSlots);
-    renderTankB();
-  }
-  function shiftTankBank(delta) {
-    const b = parseInt(state.tbSlot[0], 10), l = state.tbSlot[1];
-    selectTankSlot(`${((b - 1 + delta + 9) % 9) + 1}${l}`);
-  }
-  function selectTankSlot(id) {
-    state.tbSlot = id; renderTankB();
-    if (midiOut) { const pc = SLOT_IDS.indexOf(id); if (pc >= 0) try { midiOut.send([0xC0, pc]); } catch {} }
-  }
-  function setKnobVisual(key, val) {
-    const meta = TB_KNOBS.find(x => x.k === key); if (!meta) return;
-    const p = state.tankBPresets[state.tbSlot]; p[key] = val;
-    const valEl = $('tb-knobs').querySelector(`[data-tbval="${key}"]`);
-    if (valEl) valEl.textContent = `${val} · ${knobSubLabel(meta, val)}`;
-    const ind = $('tb-knobs').querySelector(`[data-tbind="${key}"]`);
-    if (ind) ind.setAttribute('transform', `rotate(${knobAngle(val, meta.min, meta.max)} 26 26)`);
-    const rng = $('tb-knobs').querySelector(`input[data-tbk="${key}"]`);
-    if (rng && +rng.value !== val) rng.value = val;
-    persist();
-  }
-  function renderTankB() {
-    const p = state.tankBPresets[state.tbSlot];
-    $('tb-led').textContent = state.tbSlot;
-    $('tb-slot-name').textContent = `${state.tbSlot} — ${p.name} (${p.genre || 'Custom'})`;
-    $('tb-led-color').value = p.color || '#22c55e';
-    $('tb-notes').value = p.notes || '';
-    $('tb-knobs').innerHTML = TB_KNOBS.map(k => {
-      const v = p[k.k], ang = knobAngle(v, k.min, k.max);
-      return `<div class="tb-knob">
-        <span class="tb-knob-lbl">${k.lbl}</span>
-        <svg class="tb-knob-svg" viewBox="0 0 52 52" data-tbsvg="${k.k}" title="Drag up/down, wheel, or double-tap to reset">
-          <circle cx="26" cy="26" r="22" fill="none" stroke="#263147" stroke-width="3"/>
-          <circle cx="26" cy="26" r="17" fill="#1e273a" stroke="#4b5a78" stroke-width="1.5"/>
-          <g data-tbind="${k.k}" transform="rotate(${ang} 26 26)">
-            <line x1="26" y1="26" x2="26" y2="11" stroke="var(--brand-400)" stroke-width="3" stroke-linecap="round"/>
-          </g>
-        </svg>
-        <span class="tb-knob-val" data-tbval="${k.k}">${v} · ${knobSubLabel(k, v)}</span>
-        <input type="range" min="${k.min}" max="${k.max}" step="${k.step || 1}" value="${v}" data-tbk="${k.k}" aria-label="${k.lbl}">
-      </div>`;
-    }).join('');
-
-    $('tb-knobs').querySelectorAll('input[data-tbk]').forEach(inp => {
-      const key = inp.dataset.tbk;
-      inp.addEventListener('input', e => setKnobVisual(key, +e.target.value));
-    });
-    $('tb-knobs').querySelectorAll('[data-tbsvg]').forEach(svg => {
-      const key = svg.dataset.tbsvg, meta = TB_KNOBS.find(x => x.k === key);
-      let dragging = false, startY = 0, startVal = 0;
-      svg.addEventListener('pointerdown', e => {
-        dragging = true; startY = e.clientY; startVal = state.tankBPresets[state.tbSlot][key];
-        svg.setPointerCapture(e.pointerId);
-      });
-      svg.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        const delta = Math.round(((startY - e.clientY) / 100) * (meta.max - meta.min));
-        const next = Math.max(meta.min, Math.min(meta.max, startVal + delta));
-        setKnobVisual(key, next);
-      });
-      svg.addEventListener('pointerup', () => { dragging = false; });
-      svg.addEventListener('wheel', e => {
-        e.preventDefault();
-        const cur = state.tankBPresets[state.tbSlot][key];
-        const next = Math.max(meta.min, Math.min(meta.max, cur + (e.deltaY < 0 ? 1 : -1)));
-        setKnobVisual(key, next);
-      }, { passive:false });
-      svg.addEventListener('dblclick', () => setKnobVisual(key, createFactoryTankBPresets()[state.tbSlot][key]));
-    });
-
-    const sw = [{ id:'A', sub:'SPACE', k:'space' }, { id:'B', sub:'MOD', k:'mod' }, { id:'C', sub:'AMP', k:'amp' }, { id:'D', sub:'COMP', k:'comp' }];
-    $('tb-switches').innerHTML = sw.map(s => `<button class="tb-fs${state.tbMode === 'LIVE' && state.tbBypass[s.k] ? ' dim' : ''}" data-fs="${s.id}" data-fsk="${s.k}" style="--fs-color:${p.color};"><span class="tb-fs-ring"></span><strong>${s.id} / ${s.sub}</strong></button>`).join('');
-    $('tb-switches').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      if (state.tbMode === 'PRESET') selectTankSlot(`${state.tbSlot[0]}${b.dataset.fs}`);
-      else { state.tbBypass[b.dataset.fsk] = !state.tbBypass[b.dataset.fsk]; renderTankB(); }
-    }));
-    renderTankBSlots();
-  }
-  function renderTankBSlots() {
-    const q = $('tb-search').value.toLowerCase(), g = $('tb-genre').value;
-    $('tb-slot-grid').innerHTML = SLOT_IDS.filter(id => {
-      const p = state.tankBPresets[id];
-      return (g === 'all' || p.genre === g) && (!q || id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || (p.notes || '').toLowerCase().includes(q));
-    }).map(id => {
-      const p = state.tankBPresets[id];
-      return `<button class="tb-slot${id === state.tbSlot ? ' active' : ''}" data-sid="${id}"><strong style="color:${p.color};">${id}</strong><small>${p.name}</small></button>`;
-    }).join('');
-    $('tb-slot-grid').querySelectorAll('button').forEach(b => b.addEventListener('click', () => selectTankSlot(b.dataset.sid)));
-  }
-  function auditionTankB() {
-    const p = state.tankBPresets[state.tbSlot];
-    const mz = modZone(p.modFx2), sz = spaceZone(p.spaceMix);
-    $('fx-comp').value = p.compSus;
-    $('fx-drive').value = Math.min(100, Math.max(0, p.gain - 20));
-    $('fx-mod-type').value = mz === 'CHORUS' ? 'chorus' : mz === 'PHASER' ? 'phaser' : 'off';
-    $('fx-mod-mix').value = mz === 'OFF' ? 0 : p.modFx1;
-    $('fx-delay').value = (sz === 'DELAY' || sz === 'DLY+REV') ? Math.min(100, p.spaceMix) : 0;
-    $('fx-reverb').value = (sz === 'REVERB' || sz === 'DLY+REV') ? Math.min(100, p.spaceMix) : 0;
-    $('fx-low').value = Math.round(((p.bass - 50) / 50) * 12);
-    $('fx-mid').value = Math.round(((p.mid - 50) / 50) * 12);
-    $('fx-high').value = Math.round(((p.treble - 50) / 50) * 12);
-    $('fx-cab').checked = p.irCab > 0;
-    if (rigDelayNode) rigDelayNode.delayTime.value = 0.14 + (p.spaceTime / 100) * 0.65;
-    updateFX();
-    toast(`Auditioning ${state.tbSlot} (${mz} / ${sz}) in Amp Thru`);
-  }
-  function openTankBGuide() {
-    const p = state.tankBPresets[state.tbSlot];
-    $('tb-guide-text').textContent = [
-      `M-VAVE TANK-B RECIPE — Slot ${state.tbSlot}: ${p.name}`,
-      `Song / Gig Notes: ${p.notes || '(none)'}`,
-      `--------------------------------------------------`,
-      `1. Enter LIVE mode (hold B+C on TANK-B, or dial inside M-EFCS app).`,
-      `2. Set knobs (0-100 M-EFCS | Physical Clock Position):`,
-      ...TB_KNOBS.map(k => `   • ${k.lbl.padEnd(10,' ')} : ${p[k.k]}  (${knobSubLabel(k, p[k.k])})`),
-      `3. Save into slot ${state.tbSlot} via TANK-B save or M-EFCS.`
-    ].join('\n');
-    $('modal-tankb-guide').classList.remove('hidden');
-  }
-  async function enableTankBMidi() {
-    if (typeof navigator.requestMIDIAccess !== 'function') { toast('Web MIDI unavailable (use Chrome/Edge; Safari unsupported)'); return; }
-    try {
-      const ma = await navigator.requestMIDIAccess();
-      const outs = Array.from(ma.outputs.values());
-      if (!outs.length) { toast('No MIDI output detected'); return; }
-      midiOut = outs[0]; toast(`MIDI PC routed to: ${midiOut.name}`);
-    } catch (e) { toast('MIDI blocked: ' + e.message); }
-  }
-
-  // RIG MODAL
-  function initRig() {
-    $('btn-rig').addEventListener('click', () => $('modal-rig').classList.remove('hidden'));
-    $('btn-rig-scan').addEventListener('click', scanDevices);
-    $('btn-rig-connect').addEventListener('click', connectRig);
-    ['rig-gain','rig-gate','rig-latency','rig-amp-thru','rig-dry-bypass','fx-comp','fx-drive','fx-mod-type','fx-mod-mix','fx-delay','fx-reverb','fx-low','fx-mid','fx-high','fx-cab'].forEach(id => {
-      $(id).addEventListener('input', () => {
-        $('rig-gain-v').textContent = $('rig-gain').value;
-        $('rig-gate-v').textContent = $('rig-gate').value;
-        $('rig-lat-v').textContent = $('rig-latency').value;
-        updateFX();
-      });
-    });
-    $('rig-voicings').innerHTML = VOICINGS.map((v, i) => `<button class="sm" data-vi="${i}">${v.name}</button>`).join('');
-    $('rig-voicings').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      const v = VOICINGS[+b.dataset.vi];
-      $('fx-comp').value = v.comp; $('fx-drive').value = v.drive; $('fx-mod-type').value = v.modType;
-      $('fx-mod-mix').value = v.modMix; $('fx-delay').value = v.delay; $('fx-reverb').value = v.reverb;
-      $('fx-low').value = v.low; $('fx-mid').value = v.mid; $('fx-high').value = v.high; $('fx-cab').checked = v.cab;
-      updateFX(); toast(`Voicing: ${v.name}`);
-    }));
-    $('btn-save-patch').addEventListener('click', () => {
-      const name = $('rig-patch-name').value.trim() || `Patch ${state.rigPatches.length + 1}`;
-      state.rigPatches.push({ name, comp:+$('fx-comp').value, drive:+$('fx-drive').value, modType:$('fx-mod-type').value, modMix:+$('fx-mod-mix').value, delay:+$('fx-delay').value, reverb:+$('fx-reverb').value, low:+$('fx-low').value, mid:+$('fx-mid').value, high:+$('fx-high').value, cab:$('fx-cab').checked });
-      $('rig-patch-name').value = ''; persist(); renderRigPatches();
-    });
-    $('btn-rig-to-tankb').addEventListener('click', () => {
-      const p = state.tankBPresets[state.tbSlot];
-      p.compSus = +$('fx-comp').value; p.gain = Math.min(100, +$('fx-drive').value + 25);
-      p.bass = Math.round(((+$('fx-low').value + 12) / 24) * 100);
-      p.mid = Math.round(((+$('fx-mid').value + 12) / 24) * 100);
-      p.treble = Math.round(((+$('fx-high').value + 12) / 24) * 100);
-      persist(); renderTankB(); toast(`Sent Rig EQ to Tank-B ${state.tbSlot}`);
-    });
-    renderRigPatches();
-  }
-  function renderRigPatches() {
-    $('rig-patches-list').innerHTML = state.rigPatches.map((p, i) => `<button class="sm" data-rpi="${i}">${p.name} <span data-rpdel="${i}" style="color:var(--danger);margin-left:4px;">×</span></button>`).join('');
-    $('rig-patches-list').querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
-      if (e.target.dataset.rpdel !== undefined) { state.rigPatches.splice(+e.target.dataset.rpdel, 1); persist(); renderRigPatches(); return; }
-      const p = state.rigPatches[+b.dataset.rpi];
-      $('fx-comp').value = p.comp; $('fx-drive').value = p.drive; $('fx-mod-type').value = p.modType || 'off';
-      $('fx-mod-mix').value = p.modMix || 0; $('fx-delay').value = p.delay || 0; $('fx-reverb').value = p.reverb || 0;
-      $('fx-low').value = p.low; $('fx-mid').value = p.mid; $('fx-high').value = p.high; $('fx-cab').checked = p.cab;
-      updateFX(); toast(`Loaded ${p.name}`);
+      const f = state.favoriteKeyShifts[+b.dataset.ksfav];
+      state.ksFromRoot = f.fromRoot; state.ksFromMode = f.fromMode;
+      state.ksToRoot = f.toRoot; state.ksToMode = f.toMode; state.ksBridge = f.bridge;
+      renderKeyShift();
     }));
   }
 
-  // JAM, TRACKS & RECORDER
-  const JAM_PROGS = [
-    [0,0,5,7], [0,0,0,0,5,5,0,0,7,5,0,7], [0,7,9,5], [9,5,0,7], [2,7,0,0], [0,10,8,7]
-  ];
-  let jamTimer = null, jamNext = 0, jamStep = 0, jamLoops = 0, abA = null, abB = null, lastJamSig = '';
-  let mediaRec = null, recChunks = [], recPcm = [], recProc = null, recActive = false;
-
-  function initJam() {
-    $('btn-jam').addEventListener('click', () => $('modal-jam').classList.remove('hidden'));
-    $('jam-key').innerHTML = NOTES_SHARP.map((n, i) => `<option value="${i}">${n}</option>`).join('');
-    $('jam-key').value = '4';
-    $('btn-jam-toggle').addEventListener('click', toggleJam);
-
-    const aud = $('track-audio');
-    $('track-file').addEventListener('change', e => {
-      const f = e.target.files[0]; if (!f) return;
-      aud.src = URL.createObjectURL(f); if ('preservesPitch' in aud) aud.preservesPitch = true;
-      abA = abB = null; toast('Loaded ' + f.name);
-    });
-    $('track-speed').addEventListener('input', e => { aud.playbackRate = +e.target.value; $('track-spd-v').textContent = (+e.target.value).toFixed(2); });
-    $('track-basscut').addEventListener('change', e => {
-      const c = ensureAudio(); if (!c) return;
-      if (!trackSrcConnected) {
-        const src = c.createMediaElementSource(aud);
-        trackBassCut = c.createBiquadFilter(); trackBassCut.type = 'lowshelf'; trackBassCut.frequency.value = 180;
-        src.connect(trackBassCut); trackBassCut.connect(masterGain); trackSrcConnected = true;
-      }
-      trackBassCut.gain.value = e.target.checked ? -16 : 0;
-    });
-    $('btn-ab-a').addEventListener('click', () => { abA = aud.currentTime; toast(`Loop A: ${abA.toFixed(1)}s`); });
-    $('btn-ab-b').addEventListener('click', () => { abB = aud.currentTime; toast(`Loop B: ${abB.toFixed(1)}s`); });
-    $('btn-ab-clr').addEventListener('click', () => { abA = abB = null; toast('Loop cleared'); });
-    aud.addEventListener('timeupdate', () => { if (abA !== null && abB !== null && abB > abA && aud.currentTime >= abB) aud.currentTime = abA; });
-    $('btn-rec-toggle').addEventListener('click', toggleRecording);
+  function newKsQuiz() {
+    const askLead = Math.random() < 0.5;
+    const ansPC = askLead ? (state.ksToRoot + 11) % 12 : (state.ksFromRoot + 2) % 12;
+    const qText = askLead
+      ? `You're shifting into ${noteName(state.ksToRoot)} ${state.ksToMode}. Tap or play the leading note 1 fret below ${noteName(state.ksToRoot)}!`
+      : `If you lift ${noteName(state.ksFromRoot)} ${state.ksFromMode} up +2 frets (Whole Step), what is the New Home note?`;
+    const opts = [ansPC, (ansPC + 2) % 12, (ansPC + 5) % 12, (ansPC + 7) % 12].sort(() => Math.random() - 0.5);
+    state.ksQuiz = { ansPC, done:false };
+    $('ks-quiz-q').textContent = qText;
+    $('ks-quiz-fb').textContent = '';
+    $('ks-quiz-opts').innerHTML = opts.map(pc => `<button class="sm" data-qpc="${pc}">${noteName(pc)}</button>`).join('');
+    $('ks-quiz-opts').querySelectorAll('button').forEach(b => b.addEventListener('click', () => gradeKsQuiz(+b.dataset.qpc)));
+    updateKsQuizScore();
   }
-
-  function toggleJam() {
-    if (state.jamPlaying) {
-      clearInterval(jamTimer); jamTimer = null; state.jamPlaying = false; state.jamChordPCs = []; lastJamSig = '';
-      $('btn-jam-toggle').textContent = 'Play Groove (Space)'; $('jam-chord-now').textContent = 'Stopped';
-      $('jam-next-chord').textContent = '--'; $('jam-mini-chord').classList.add('hidden'); renderFretboard(); return;
-    }
-    const c = ensureAudio(); if (!c) return;
-    state.jamPlaying = true; jamStep = $('jam-countin').checked ? -4 : 0; jamLoops = 0; lastJamSig = '';
-    jamNext = c.currentTime + 0.06; $('btn-jam-toggle').textContent = 'Stop Groove (Space)'; $('jam-mini-chord').classList.remove('hidden');
-
-    jamTimer = setInterval(() => {
-      const bpm = Math.max(60, Math.min(160, +$('jam-bpm').value || 100));
-      const sp8 = 30 / bpm, key = +$('jam-key').value, groove = $('jam-groove').value;
-      const prog = JAM_PROGS[+$('jam-prog').value] || JAM_PROGS[0];
-      let changed = false;
-      while (jamNext < c.currentTime + 0.12) {
-        if (jamStep < 0) { playDrum(jamStep === -4 ? 'accent' : 'click', jamNext); jamNext += 60 / bpm; jamStep++; continue; }
-        const bar = Math.floor(jamStep / 8) % prog.length, nextBar = (bar + 1) % prog.length, pos = jamStep % 8;
-        const rootPC = (key + prog[bar]) % 12, nextPC = (key + prog[nextBar]) % 12;
-        const sig = `${bar}:${rootPC}`;
-        if (sig !== lastJamSig) {
-          lastJamSig = sig; state.jamChordPCs = [rootPC, (rootPC + 4) % 12, (rootPC + 7) % 12];
-          $('jam-chord-now').textContent = `Bar ${bar + 1} · ${noteName(rootPC)} (${bpm} BPM)`;
-          $('jam-next-chord').textContent = `Next: ${noteName(nextPC)}`;
-          $('jam-mini-chord').textContent = `${noteName(rootPC)} → ${noteName(nextPC)}`;
-          changed = true;
-        }
-        if (groove === 'click') { if (pos % 2 === 0) playDrum(pos === 0 ? 'accent' : 'click', jamNext); }
-        else {
-          if (pos === 0 || (groove === 'funk' && pos === 3) || pos === 4) playDrum('kick', jamNext);
-          if (pos === 2 || pos === 6) playDrum('snare', jamNext);
-          const rm = 28 + ((rootPC - 4 + 12) % 12);
-          if (groove === 'rock') playBassNote(rm, sp8 * 0.9, jamNext, pos === 0 ? 0.85 : 0.6);
-          else if (groove === 'funk' && [0,2,3,5,6].includes(pos)) playBassNote(pos === 3 ? rm + 12 : rm, sp8 * 0.65, jamNext);
-          else if (groove === 'blues' && pos % 2 === 0) playBassNote(rm + [0,4,7,9][pos/2], sp8 * 1.4, jamNext);
-          else if (groove === 'motown' && [0,3,4,6].includes(pos)) playBassNote(pos === 6 ? rm + 7 : rm, sp8 * 0.9, jamNext);
-          else if (groove === 'reggae' && [2,4,6].includes(pos)) playBassNote(rm, sp8 * 1.1, jamNext);
-          else if (groove === 'jazz' && pos % 2 === 0) playBassNote(rm + [0,4,7,11][pos/2], sp8 * 1.5, jamNext);
-        }
-        jamStep++;
-        if (jamStep > 0 && jamStep % (prog.length * 8) === 0) {
-          jamLoops++; if ($('jam-ramp').checked && jamLoops % 4 === 0 && bpm < 160) $('jam-bpm').value = Math.min(160, bpm + 5);
-        }
-        jamNext += sp8;
-      }
-      if (changed && state.tab === 'scales') renderFretboard();
-    }, 25);
+  function gradeKsQuiz(pc) {
+    if (!state.ksQuiz || state.ksQuiz.done) return;
+    state.ksQuiz.done = true;
+    const ok = pc === state.ksQuiz.ansPC;
+    state.ksQuizStats.t++;
+    if (ok) { state.ksQuizStats.c++; state.ksQuizStats.streak++; $('ks-quiz-fb').textContent = `Spot on! ${noteName(pc)} locks right into the shift.`; $('ks-quiz-fb').style.color = 'var(--ok)'; }
+    else { state.ksQuizStats.streak = 0; $('ks-quiz-fb').textContent = `Close! You hit ${noteName(pc)} — target was ${noteName(state.ksQuiz.ansPC)}.`; $('ks-quiz-fb').style.color = 'var(--danger)'; }
+    persist(); updateKsQuizScore();
   }
-
-  function encodeWav(chunks, sr) {
-    const len = chunks.reduce((s, a) => s + a.length, 0);
-    const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
-    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-    w(0,'RIFF'); v.setUint32(4, 36 + len * 2, true); w(8,'WAVE'); w(12,'fmt ');
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-    w(36,'data'); v.setUint32(40, len * 2, true);
-    let off = 44;
-    for (const c of chunks) for (let i = 0; i < c.length; i++, off += 2) {
-      const s = Math.max(-1, Math.min(1, c[i])); v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-    }
-    return new Blob([v], { type:'audio/wav' });
-  }
-  function stamp() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}-${String(d.getMinutes()).padStart(2,'0')}`;
-  }
-  function toggleRecording() {
-    const c = ensureAudio(); if (!c) return;
-    const led = $('rec-led'), btn = $('btn-rec-toggle'), st = $('rec-status');
-    if (!recActive) {
-      recActive = true; recChunks = []; recPcm = [];
-      if (led) led.classList.add('live'); btn.textContent = 'Stop Recording'; st.textContent = 'Recording…';
-      try {
-        recProc = c.createScriptProcessor(4096, 1, 1);
-        recProc.onaudioprocess = ev => {
-          if (recActive) recPcm.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
-          ev.outputBuffer.getChannelData(0).fill(0);
-        };
-        masterGain.connect(recProc); recProc.connect(c.destination);
-      } catch {}
-      if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
-        const mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m => MediaRecorder.isTypeSupported(m));
-        if (mime) {
-          try {
-            mediaRec = new MediaRecorder(recDest.stream, { mimeType: mime });
-            mediaRec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
-            mediaRec.onstop = () => {
-              const ext = mime.includes('mp4') ? 'm4a' : 'webm';
-              addTakeLink(`Take ${stamp()}.${ext}`, URL.createObjectURL(new Blob(recChunks, { type: mime })));
-            };
-            mediaRec.start();
-          } catch {}
-        }
-      }
-    } else {
-      recActive = false; if (led) led.classList.remove('live');
-      btn.textContent = 'Start Recording'; st.textContent = 'Saved';
-      if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
-      if (recProc) { try { masterGain.disconnect(recProc); recProc.disconnect(); } catch {} recProc = null; }
-      if (recPcm.length) addTakeLink(`Take ${stamp()}.wav`, URL.createObjectURL(encodeWav(recPcm, c.sampleRate)));
-    }
-  }
-  function addTakeLink(label, url) {
-    const a = document.createElement('a'); a.href = url;
-    a.download = `basslab-ni-orhem-${label.replace(/\s+/g,'-').toLowerCase()}`;
-    a.textContent = `⬇ Download ${label}`;
-    a.style.cssText = 'color:var(--brand-400);font-size:12px;font-weight:700;';
-    $('rec-downloads').prepend(a);
-  }
-
-  // SETTINGS, BACKUP, MIDI & SELF-TEST DIAGNOSTICS
-  let wakeLockObj = null, learningAction = null;
-  function initSettings() {
-    document.body.dataset.theme = state.theme;
-    document.body.classList.toggle('stage-mode', state.stageMode);
-    $('set-theme').value = state.theme;
-    $('btn-settings').addEventListener('click', () => $('modal-settings').classList.remove('hidden'));
-    $('set-theme').addEventListener('change', e => { state.theme = e.target.value; document.body.dataset.theme = state.theme; persist(); });
-    $('btn-stage').addEventListener('click', () => { state.stageMode = !state.stageMode; document.body.classList.toggle('stage-mode', state.stageMode); persist(); });
-    $('set-wakelock').addEventListener('change', async e => {
-      if (!('wakeLock' in navigator)) { $('wakelock-status').textContent = 'Unsupported'; return; }
-      try {
-        if (e.target.checked) { wakeLockObj = await navigator.wakeLock.request('screen'); $('wakelock-status').textContent = 'Active'; }
-        else { await wakeLockObj?.release(); wakeLockObj = null; $('wakelock-status').textContent = 'Off'; }
-      } catch { $('wakelock-status').textContent = 'Blocked'; }
-    });
-    $('btn-midi-enable').addEventListener('click', async () => {
-      if (typeof navigator.requestMIDIAccess !== 'function') { toast('Web MIDI unsupported here'); return; }
-      try {
-        const ma = await navigator.requestMIDIAccess();
-        ma.inputs.forEach(inp => {
-          inp.onmidimessage = ev => {
-            const [st, d1, d2] = ev.data;
-            if ((st & 0xF0) === 0xB0 && d2 > 0) {
-              if (learningAction) { state.midiMap[learningAction] = d1; learningAction = null; persist(); renderMidiLearn(); toast(`Mapped CC ${d1}`); return; }
-              if (state.midiMap.play === d1) toggleJam();
-              else if (state.midiMap.replay === d1) playEarQuestion();
-              else if (state.midiMap.next === d1) newEarQuestion();
-              else if (state.midiMap.panic === d1) toggleMute();
-            }
-          };
-        });
-        toast('MIDI pedal listener active');
-      } catch (e) { toast('MIDI error: ' + e.message); }
-    });
-    renderMidiLearn();
-    $('btn-export-json').addEventListener('click', () => {
-      const data = { app:'Basslab ni Orhem', exportedAt:new Date().toISOString(), ...state, earQ:undefined, liveMidi:undefined, droneOsc:undefined, scaleCursorMidi:undefined };
-      downloadBlob(JSON.stringify(data, null, 2), `basslab-ni-orhem-backup-${todayISO()}.json`, 'application/json');
-    });
-    $('import-json-file').addEventListener('change', e => {
-      const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        try {
-          const obj = JSON.parse(r.result);
-          if (obj.theme) { state.theme = obj.theme; document.body.dataset.theme = state.theme; $('set-theme').value = obj.theme; }
-          if (obj.tuning && TUNINGS[obj.tuning]) { state.tuning = obj.tuning; $('quick-tuning').value = obj.tuning; }
-          if (typeof obj.useFlat === 'boolean') { state.useFlat = obj.useFlat; $('quick-enh').textContent = state.useFlat ? '♭' : '♯'; }
-          if (typeof obj.leftHanded === 'boolean') { state.leftHanded = obj.leftHanded; $('btn-scale-lh').textContent = `LH: ${state.leftHanded ? 'On' : 'Off'}`; }
-          if (Array.isArray(obj.rigPatches)) state.rigPatches = obj.rigPatches;
-          if (Array.isArray(obj.customPatterns)) state.customPatterns = obj.customPatterns;
-          if (Array.isArray(obj.learnedPatterns)) state.learnedPatterns = obj.learnedPatterns;
-          if (obj.earStats && typeof obj.earStats === 'object') state.earStats = obj.earStats;
-          if (obj.tankBPresets && typeof obj.tankBPresets === 'object') state.tankBPresets = { ...createFactoryTankBPresets(), ...obj.tankBPresets };
-          persist(); renderFretboard(); renderTunerPegs(); renderPatternsList(); renderActivePattern(); renderRigPatches(); renderEarStats(); renderTankB();
-          toast('Backup restored safely');
-        } catch (err) { toast('Invalid JSON: ' + err.message); }
-      };
-      r.readAsText(f);
-    });
-    $('btn-download-sw').addEventListener('click', () => {
-      const sw = `const C='basslab-ni-orhem-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./basslab.html']))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;
-      downloadBlob(sw, 'sw.js', 'text/javascript');
-    });
-    $('btn-run-diag').addEventListener('click', runDiagnostics);
-  }
-  function runDiagnostics() {
-    const domOk = ['modal-rig','modal-jam','modal-settings','modal-pattern-editor','modal-tankb-guide','rec-led','btn-rec-toggle'].every(id => !!$(id));
-    let lsOk = false; try { localStorage.setItem('__bt','1'); localStorage.removeItem('__bt'); lsOk = true; } catch {}
-    const mimes = (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function')
-      ? ['audio/webm;codecs=opus','audio/webm','audio/mp4'].filter(m => MediaRecorder.isTypeSupported(m)) : [];
-    const checks = [
-      ['DOM Integrity', domOk, domOk ? 'PASS' : 'FAIL'],
-      ['Secure Context (HTTPS)', window.isSecureContext, window.isSecureContext ? 'PASS' : 'WARN'],
-      ['Web Audio API', !!(window.AudioContext || window.webkitAudioContext), 'PASS'],
-      ['getUserMedia (iRig)', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), navigator.mediaDevices ? 'PASS' : 'WARN'],
-      ['Web MIDI API', typeof navigator.requestMIDIAccess === 'function', typeof navigator.requestMIDIAccess === 'function' ? 'PASS' : 'WARN'],
-      ['Screen Wake Lock', 'wakeLock' in navigator, 'wakeLock' in navigator ? 'PASS' : 'WARN'],
-      ['Service Worker', 'serviceWorker' in navigator, 'serviceWorker' in navigator ? 'PASS' : 'WARN'],
-      ['localStorage', lsOk, lsOk ? 'PASS' : 'WARN'],
-      ['preservesPitch', 'preservesPitch' in HTMLMediaElement.prototype, 'preservesPitch' in HTMLMediaElement.prototype ? 'PASS' : 'WARN'],
-      ['MediaRecorder Codecs', mimes.length > 0, mimes.length ? mimes.join(', ') : 'WAV Fallback']
-    ];
-    $('diag-results').innerHTML = checks.map(([lbl, ok, st]) => `<div class="row" style="justify-content:space-between;background:var(--surface2);padding:5px 7px;border-radius:6px;border:1px solid var(--border);"><span>${lbl}</span><span class="badge ${ok ? 'ok' : (st === 'FAIL' ? 'err' : 'warn')}">${st}</span></div>`).join('');
-  }
-  function renderMidiLearn() {
-    $('midi-learn-grid').innerHTML = ['play','replay','next','panic'].map(k => `<button class="sm" data-ml="${k}">${k.toUpperCase()}: ${state.midiMap[k] !== null ? 'CC ' + state.midiMap[k] : 'Tap'}</button>`).join('');
-    $('midi-learn-grid').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { learningAction = b.dataset.ml; toast(`Press foot pedal for ${learningAction}…`); }));
-  }
-
-  // GLOBAL NAV & SHORTCUTS
-  function toggleMute() {
-    state.muted = !state.muted; if (masterGain) masterGain.gain.value = state.muted ? 0 : 0.85;
-    if (state.muted) stopDrone(); updateFX();
-    $('btn-panic').classList.toggle('muted-active', state.muted);
-    $('btn-panic').textContent = state.muted ? 'Muted' : 'Mute';
-  }
-  function initNav() {
-    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
-      const t = b.dataset.tab; state.tab = t;
-      document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x === b));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + t));
-      if (t !== 'tuner' && t !== 'scales') stopDrone();
-      if (t === 'tuner') drawRibbon(null);
-    }));
-    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.add('hidden')));
-    document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.add('hidden'); }));
-    $('btn-panic').addEventListener('click', toggleMute);
-    $('quick-tuning').value = state.tuning;
-    $('quick-tuning').addEventListener('change', e => { state.tuning = e.target.value; persist(); renderFretboard(); renderTunerPegs(); renderActivePattern(); });
-    $('quick-enh').textContent = state.useFlat ? '♭' : '♯';
-    $('quick-enh').addEventListener('click', () => { state.useFlat = !state.useFlat; $('quick-enh').textContent = state.useFlat ? '♭' : '♯'; persist(); renderFretboard(); renderTunerPegs(); renderActivePattern(); });
-    window.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { document.querySelectorAll('.modal-bg').forEach(m => m.classList.add('hidden')); return; }
-      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
-      if (e.code === 'Space') { e.preventDefault(); toggleJam(); }
-      else if (e.key === 'r' || e.key === 'R') playEarQuestion();
-      else if (e.key === 'n' || e.key === 'N') newEarQuestion();
-      else if (e.key === 'm' || e.key === 'M') toggleMute();
-    });
+  function updateKsQuizScore() {
+    $('ks-quiz-score').textContent = `${state.ksQuizStats.c} / ${state.ksQuizStats.t} · Streak ${state.ksQuizStats.streak}`;
   }
 
   initNav();
@@ -2429,6 +782,7 @@
   initTuner();
   initPatterns();
   initTankB();
+  initKeyShift();
   initRig();
   initJam();
   initSettings();
